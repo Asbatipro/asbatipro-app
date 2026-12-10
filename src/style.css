@@ -139,3 +139,20 @@ footer{color:#7b8795}
  .head-actions{flex-wrap:wrap;justify-content:flex-end}
  .install-app{order:3}
 }
+
+/* Rubriques colorées : repérage rapide sans surcharger l'identité AS BatiPro */
+main>section.panel{position:relative;overflow:hidden;border-top:4px solid var(--section-accent,#0876bd);background:linear-gradient(110deg,var(--section-tint,#fff) 0%,#fff 48%)}
+main>section.panel:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--section-accent,#0876bd);opacity:.18}
+main>section.panel h2{display:flex;align-items:center;gap:10px}
+main>section.panel h2:before{content:"";display:inline-block;flex:0 0 9px;width:9px;height:24px;border-radius:8px;background:var(--section-accent,#0876bd);box-shadow:0 2px 6px color-mix(in srgb,var(--section-accent,#0876bd) 28%,transparent)}
+main>section.panel:nth-of-type(2){--section-accent:#0876bd;--section-tint:#edf6fc}
+main>section.panel:nth-of-type(3){--section-accent:#e87524;--section-tint:#fff5ed}
+main>section.panel:nth-of-type(4){--section-accent:#526579;--section-tint:#f1f4f7}
+main>section.panel:nth-of-type(5){--section-accent:#1595d2;--section-tint:#edf8fd}
+main>section.panel:nth-of-type(6){--section-accent:#d97706;--section-tint:#fff8e9}
+main>section.panel:nth-of-type(7){--section-accent:#0b648f;--section-tint:#eef7fb}
+main>section.panel:nth-of-type(8){--section-accent:#e87524;--section-tint:#fff5ed}
+main>section.panel .task-category{border-left:4px solid var(--section-accent,#0876bd)}
+main>section.panel .salary-form{border-left:4px solid #e87524}
+main>section.panel .supply-admin-row{border-left:3px solid #e87524;padding-left:12px}
+main>section.panel .notif-item{border-left:3px solid #0876bd;padding-left:12px}
