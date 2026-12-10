@@ -156,3 +156,18 @@ main>section.panel .task-category{border-left:4px solid var(--section-accent,#08
 main>section.panel .salary-form{border-left:4px solid #e87524}
 main>section.panel .supply-admin-row{border-left:3px solid #e87524;padding-left:12px}
 main>section.panel .notif-item{border-left:3px solid #0876bd;padding-left:12px}
+
+/* Connexion et en-tête : mêmes bleus que le logo AS BatiPro */
+header{background:#082f57!important;color:#fff!important;border-bottom:3px solid #0876bd!important;box-shadow:0 4px 18px rgba(8,47,87,.16)!important}
+header .brand b{color:#fff!important}
+header .brand small{color:#c6d9e9!important}
+header .mark{background:linear-gradient(145deg,#0876bd,#082f57)!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important}
+header .langpick{color:#e1edf6!important}
+header .langpick select{background:#fff!important;color:#082f57!important;border:1px solid #cbd9e6!important}
+.narrow{border:1px solid #e0e9f1!important;border-top:5px solid #0876bd!important;border-radius:22px!important;background:linear-gradient(145deg,#fff 0%,#f7fbff 100%)!important;box-shadow:0 14px 36px rgba(8,47,87,.09)!important}
+.narrow h1{color:#082f57!important}
+.narrow label{color:#244765!important}
+.narrow input,.narrow select,.narrow textarea{background:#f8fbfe!important;border-color:#cbd9e6!important}
+.narrow input:focus,.narrow select:focus,.narrow textarea:focus{border-color:#0876bd!important;box-shadow:0 0 0 4px rgba(8,118,189,.14)!important}
+.narrow .primary{background:linear-gradient(110deg,#082f57,#0876bd)!important;color:#fff!important;box-shadow:0 7px 17px rgba(8,47,87,.2)!important}
+.narrow .primary:hover{background:linear-gradient(110deg,#062545,#086eae)!important}
