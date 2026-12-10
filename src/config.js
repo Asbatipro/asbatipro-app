@@ -1,6 +1,4 @@
-// Renseignez ici l'URL de votre projet Supabase et la clé publique anon/publishable.
-// Ne mettez JAMAIS la clé service_role dans le navigateur.
 window.ASBATIPRO_CONFIG = {
-  url: 'https://VOTRE-PROJET.supabase.co',
-  anonKey: 'VOTRE_CLE_PUBLIQUE_ANON'
+  url: 'https://vlmxuljwoycxeakqdcil.supabase.co',
+  anonKey: 'sb_publishable_hMgvKy6vEY09BHoMdj4wIA_0_wn-IHD'
 };
