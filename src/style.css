@@ -175,3 +175,47 @@ header .langpick select{background:#fff!important;color:#082f57!important;border
 
 /* Liste de fournitures côté administrateur */
 .admin-supply-form{display:grid;gap:12px;padding:14px;margin:12px 0 20px;border:1px solid #c9dced;border-radius:14px;background:#f4f8fc}.admin-supply-form .inline-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.supply-bought{display:flex;align-items:center;gap:9px;margin:10px 0;padding:9px 11px;border-radius:10px;background:#eaf5ed;color:#175b31;font-weight:650}.supply-bought input{width:20px;height:20px;accent-color:#21834a}.supply-admin-row{padding:12px;border-bottom:1px solid #dce5ed}.supply-admin-row small{display:block;margin-top:5px;color:#526477}
+
+/* Navigation mobile inspirée de la maquette fournie */
+.menu-toggle{display:none;background:transparent;border:0;color:#fff;font-size:30px;line-height:1;padding:7px;cursor:pointer}
+.drawer-backdrop{display:none;position:fixed;inset:0;background:#101b2c70;z-index:1000}
+.drawer-backdrop.open{display:block}
+.app-drawer{width:min(86vw,350px);height:100%;overflow:auto;background:#fff;padding:22px 18px;box-shadow:12px 0 34px #071b332b;display:flex;flex-direction:column}
+.drawer-profile{display:flex;align-items:center;gap:12px;padding:8px 0 22px;border-bottom:1px solid #dce4ec;margin-bottom:14px}
+.drawer-profile>div:nth-child(2){min-width:0;display:grid;gap:4px}
+.drawer-profile b{font-size:17px;color:#172b43}
+.drawer-profile small{color:#7a8795}
+.drawer-avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#082f57;color:#fff;font-weight:800;border:3px solid #e87524}
+.drawer-close{margin-left:auto;border:0;background:#eef3f8;border-radius:50%;width:34px;height:34px;font-size:24px;color:#244765}
+.drawer-group-title{font-size:12px;font-weight:800;letter-spacing:.7px;color:#8995a2;padding:14px 8px 7px}
+.drawer-link{display:flex;align-items:center;gap:14px;padding:12px 10px;border-radius:11px;color:#172b43;text-decoration:none;font-size:15px;font-weight:600}
+.drawer-link span{width:26px;text-align:center;font-size:19px}
+.drawer-link:hover,.drawer-link:active{background:#edf5fb;color:#082f57}
+.drawer-logout{margin-top:22px;padding:14px;border:0;border-top:1px solid #dce4ec;background:#fff;text-align:left;color:#a33d3d;font-weight:700;font-size:15px}
+.drawer-version{text-align:center;color:#9aa4ae;padding:12px}
+.bottom-nav{display:none}
+.brand-logo{width:55px;height:42px;object-fit:contain;background:#fff;border-radius:7px;padding:2px}
+@media(max-width:700px){
+ body{padding-bottom:72px}
+ header{height:64px!important;padding:0 12px!important;justify-content:flex-start!important;gap:8px!important}
+ .menu-toggle{display:block;flex:0 0 auto}
+ header .brand{gap:8px;flex:1}
+ header .brand .mark{width:38px;height:38px}
+ header .brand b{font-size:16px}
+ header .brand small{font-size:8px;letter-spacing:.7px}
+ header .head-actions{gap:5px}
+ header .head-actions .langpick{display:none}
+ header .head-actions #logout{font-size:11px;padding:7px}
+ main{margin:16px auto!important;padding:0 13px!important;min-height:calc(100vh - 150px)}
+ .welcome{padding:24px 20px!important;border-radius:18px!important}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ .stat{padding:16px!important;min-height:94px}
+ main>section.panel{padding:16px!important;margin-bottom:13px!important}
+ .bottom-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;z-index:90;left:0;right:0;bottom:0;height:66px;background:#fff;border-top:1px solid #dce4ec;box-shadow:0 -4px 16px #082f5710;padding:5px 3px calc(5px + env(safe-area-inset-bottom))}
+ .bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#87919c;text-decoration:none;min-width:0;border-top:3px solid transparent}
+ .bottom-nav a span{font-size:19px;line-height:22px}
+ .bottom-nav a small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-weight:600}
+ .bottom-nav a.active{color:#082f57;border-top-color:#0876bd}
+ footer{padding-bottom:82px!important}
+}
+@media(min-width:701px){.menu-toggle{display:block;color:#fff}.drawer-backdrop.open{display:block}.bottom-nav{display:none}}
