@@ -136,3 +136,10 @@ footer{color:#82958d}
  .head-actions{flex-wrap:wrap;justify-content:flex-end}
  .install-app{order:3}
 }
+
+
+.salary-form{margin:14px 0;padding:14px;border:1px solid #dcece3;border-radius:15px;background:#f3faf6}
+.salary-form>b{display:block;color:#126247;margin-bottom:10px;font-size:14px}
+.salary-form .secondary{margin-top:8px}
+.employee-delete{margin:4px 0 14px;background:#fff0ef;color:#a52d2d;border:1px solid #f3cfcb;border-radius:12px;padding:11px 14px;font-weight:700}
+.employee-delete:disabled{opacity:.55}
