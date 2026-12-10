@@ -219,3 +219,22 @@ header .langpick select{background:#fff!important;color:#082f57!important;border
  footer{padding-bottom:82px!important}
 }
 @media(min-width:701px){.menu-toggle{display:block;color:#fff}.drawer-backdrop.open{display:block}.bottom-nav{display:none}}
+
+/* Accueil par rubriques : accès direct sans faire défiler toute la page */
+.quick-dashboard{margin:18px 0 28px;padding:4px 0}
+.quick-dashboard-heading{margin:0 0 16px}
+.quick-dashboard-heading h2{margin:5px 0 4px;color:#082f57;font-size:23px}
+.quick-dashboard-heading p{margin:0;color:#778391;font-size:14px}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quick-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;min-height:124px;padding:17px;border:1px solid #e1e9f0;border-radius:17px;background:#f3f5f8;color:#142d46;text-align:left;box-shadow:0 3px 12px #082f5708;cursor:pointer}
+.quick-card:active{transform:scale(.985);background:#e8f2fa}
+.quick-icon{font-size:27px;line-height:1}
+.quick-label{font-size:15px;font-weight:750;line-height:1.25;padding-right:18px}
+.quick-arrow{position:absolute;right:14px;top:14px;font-size:23px;color:#8da2b5}
+.back-dashboard{display:inline-flex;align-items:center;gap:7px;margin:0 0 14px;padding:9px 13px;border:1px solid #dce7f0;border-radius:10px;background:#f4f8fb;color:#16486d;font-weight:700;cursor:pointer}
+section[hidden],#notifPanel[hidden]{display:none!important}
+.bottom-nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#87919c;min-width:0;border-top:3px solid transparent;cursor:pointer}
+.bottom-nav button span{font-size:19px;line-height:22px}
+.bottom-nav button small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-weight:600}
+.bottom-nav button.active{color:#082f57;border-top-color:#0876bd}
+@media(max-width:700px){.quick-grid{gap:10px}.quick-card{min-height:116px;padding:14px}.quick-label{font-size:14px}.quick-dashboard-heading h2{font-size:21px}}
