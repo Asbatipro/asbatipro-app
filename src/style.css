@@ -171,3 +171,7 @@ header .langpick select{background:#fff!important;color:#082f57!important;border
 .narrow input:focus,.narrow select:focus,.narrow textarea:focus{border-color:#0876bd!important;box-shadow:0 0 0 4px rgba(8,118,189,.14)!important}
 .narrow .primary{background:linear-gradient(110deg,#082f57,#0876bd)!important;color:#fff!important;box-shadow:0 7px 17px rgba(8,47,87,.2)!important}
 .narrow .primary:hover{background:linear-gradient(110deg,#062545,#086eae)!important}
+
+
+/* Liste de fournitures côté administrateur */
+.admin-supply-form{display:grid;gap:12px;padding:14px;margin:12px 0 20px;border:1px solid #c9dced;border-radius:14px;background:#f4f8fc}.admin-supply-form .inline-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}.supply-bought{display:flex;align-items:center;gap:9px;margin:10px 0;padding:9px 11px;border-radius:10px;background:#eaf5ed;color:#175b31;font-weight:650}.supply-bought input{width:20px;height:20px;accent-color:#21834a}.supply-admin-row{padding:12px;border-bottom:1px solid #dce5ed}.supply-admin-row small{display:block;margin-top:5px;color:#526477}
