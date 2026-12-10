@@ -2,9 +2,12 @@
   "name": "AS BatiPro – Suivi chantier",
   "short_name": "AS BatiPro",
   "lang": "fr-FR",
-  "start_url": "/",
+  "start_url": "/asbatipro-app/",
+  "scope": "/asbatipro-app/",
   "display": "standalone",
   "background_color": "#f4f7fb",
   "theme_color": "#123c67",
-  "icons": []
+  "icons": [
+    {"src": "asbatipro-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
 }
