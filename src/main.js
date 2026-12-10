@@ -95,7 +95,7 @@ async function history(){
  box.innerHTML=data?.length?data.map(r=>`<article class="report-row"><div><b>${r.work_date} · ${esc(r.sites?.name||'')}</b><small>${esc([r.building&&'Bâtiment '+r.building,r.unit_number&&'Logement '+r.unit_number].filter(Boolean).join(' · '))}</small><small>${esc(r.comment||'')}</small></div><span>${r.edit_until&&new Date(r.edit_until)>new Date()?'Modifiable jusqu’à '+new Date(r.edit_until).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Verrouillé'}</span></article>`).join(''):'Aucun compte-rendu pour le moment.';
 }
 async function send(e){
- e.preventDefault();const f=new FormData(e.currentTarget),site=f.get('site'),date=f.get('date');
+ e.preventDefault();const form=e.currentTarget;const f=new FormData(form),site=f.get('site'),date=f.get('date');
  if(!site){notice(tr('selectSite'),true);return;}
  const submit=e.currentTarget.querySelector('button[type="submit"],button:not([type])');if(submit)submit.disabled=true;
  try{
@@ -108,7 +108,7 @@ async function send(e){
    const up=await db.storage.from('chantier-photos').upload(path,file);if(up.error)throw up.error;
    const media=await db.from('report_photos').insert({report_id:r.data.id,employee_id:user.id,storage_path:path,file_name:file.name,media_type:file.type.startsWith('video/')?'video':'photo'});if(media.error)throw media.error;
   }
-  notice('Compte-rendu envoyé. Tu peux le modifier pendant 3 heures.');e.currentTarget.reset();history();
+  form.reset();notice('Compte-rendu envoyé. Tu peux le modifier pendant 3 heures.');await history();
  }catch(x){notice('Erreur : '+x.message,true);}finally{if(submit)submit.disabled=false;}
 }
 async function loadClock(){
