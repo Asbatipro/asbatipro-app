@@ -37,7 +37,7 @@ function translateNode(node){
  if(!raw||!raw.trim())return;
  let original=originalTextNodes.get(node);
  if(original===undefined||raw!==lastTranslatedTextNodes.get(node)){original=raw;originalTextNodes.set(node,original);}
- const translated=lang==='fr'?original:(UI_TRANSLATIONS[lang]?.[original.trim()]??original);
+ const translated=lang==='fr'?original:Object.entries(UI_TRANSLATIONS[lang]||{}).sort((a,b)=>b[0].length-a[0].length).reduce((value,[source,target])=>value.replaceAll(source,target),original);
  if(translated!==raw){node.nodeValue=raw.replace(original.trim(),translated);lastTranslatedTextNodes.set(node,node.nodeValue);}else lastTranslatedTextNodes.set(node,raw);
 }
 function translateTree(root){
