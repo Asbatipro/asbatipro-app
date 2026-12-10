@@ -143,3 +143,6 @@ footer{color:#82958d}
 .salary-form .secondary{margin-top:8px}
 .employee-delete{margin:4px 0 14px;background:#fff0ef;color:#a52d2d;border:1px solid #f3cfcb;border-radius:12px;padding:11px 14px;font-weight:700}
 .employee-delete:disabled{opacity:.55}
+
+.salary-delete{display:block;margin:8px 0 14px;padding:10px 13px;border:1px solid #f1c9c5;border-radius:12px;background:#fff2f1;color:#a52d2d;font-weight:700}
+.salary-delete:disabled{opacity:.55}
