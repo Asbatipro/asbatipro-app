@@ -87,3 +87,7 @@ footer{text-align:center;color:#8a9aab;padding:24px;font-size:11px;letter-spacin
 .task-category .task{display:grid;grid-template-columns:minmax(0,1fr) 78px 92px;gap:8px;align-items:center}
 .task-category .task label{font-size:13px}
 @media(max-width:520px){.task-category .task{grid-template-columns:minmax(0,1fr) 64px 78px;gap:5px}.task-category .task input[type=number],.task-category .task select{min-width:0;padding:8px 4px;font-size:12px}}
+
+.install-app{white-space:nowrap;border-color:rgba(255,255,255,.35)}
+.install-app[hidden]{display:none}
+@media(max-width:480px){.head-actions{gap:6px}.install-app{font-size:12px;padding:8px 9px}}
