@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import './config.js';
 import './style.css';
 const TASKS=['Pose évier','Pose douche','Pose baignoire','Pose lavabo','Multicouche','Cuivre','PER','PVC','Colonne EF','Colonne ECS','Chute PVC','Cabine de douche','Tablier de baignoire','VMC','Bouche VMC','Colonne chauffage','Radiateur','Sèche-serviette','Ballon chaud','Chaudière','Pompe à chaleur','Sous-station'];
 const UNITS=['ML','unité','m²','forfait'], cfg=window.ASBATIPRO_CONFIG||{}, db=cfg.url&&cfg.anonKey?createClient(cfg.url,cfg.anonKey):null, app=document.querySelector('#app');
