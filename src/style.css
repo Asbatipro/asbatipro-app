@@ -316,3 +316,7 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .chat-contact-wrap .chat-contact{flex:1;border:0;min-width:0}
 .chat-contact-menu{width:42px;border:0;background:transparent;color:#486276;font-size:25px;cursor:pointer}
 .chat-contact-menu:active,.chat-contact-menu:hover{background:#e8f4fb;color:#0876bd}
+
+/* Bouton de suppression des groupes, toujours visible sur mobile */
+.chat-contact-menu{flex:0 0 auto!important;width:auto!important;min-width:94px;padding:8px 10px!important;margin:8px;border:1px solid #f1b8b8!important;border-radius:10px;background:#fff3f3!important;color:#b42318!important;font-size:12px!important;font-weight:800!important;white-space:nowrap}
+.chat-contact-menu:active,.chat-contact-menu:hover{background:#ffe1e1!important;color:#981b1b!important}
