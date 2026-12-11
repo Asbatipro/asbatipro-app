@@ -77,6 +77,8 @@ function setupTradeTools(){
  });
 }
 function setupToolHub(){
+ const pages=[...document.querySelectorAll('.tools-page')];
+ pages.forEach((root,i)=>{if(root.querySelector('.phone-tool-grid')){for(let j=i+1;j<pages.length;j++){const extra=pages[j];if(extra.querySelector('.phone-tool-grid'))continue;['.calculator-panel','.trade-tools'].forEach(sel=>{const el=extra.querySelector(sel);if(el)root.append(el);});if(extra.parentNode)extra.remove();break;}}});
  document.querySelectorAll('.tools-page').forEach(root=>{
   if(root.dataset.hubReady)return;
   root.dataset.hubReady='1';root.setAttribute('data-phone-tools','');
@@ -106,11 +108,6 @@ function setupToolHub(){
   });
   back.addEventListener('click',()=>{detail.hidden=true;hub.hidden=false;panels.forEach(p=>p.el.hidden=true);});
   if(phoneHeading)phoneHeading.remove();
-  if(grid)grid.remove();
-  if(scanner)scanner.remove();
-  if(handbook)handbook.remove();
-  if(calculator)calculator.remove();
-  if(trade)trade.remove();
   if(intro)intro.after(hub);else if(heading)heading.after(hub);else root.prepend(hub);
   root.append(detail);
  });
