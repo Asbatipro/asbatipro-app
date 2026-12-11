@@ -334,3 +334,14 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .chat-message-actions button{border:0;border-radius:9px;padding:9px 12px;background:#fff0f0;color:#b42318;font-weight:800}
 .chat-message-actions button:last-child{background:#edf3f7;color:#31536d}
 .chat-bubble[data-message-id]{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+
+/* Assistante technique AS BatiPro */
+.technical-assistant{margin-top:18px;border:1px solid #cfe0eb;border-top:4px solid #0879bd;border-radius:16px;padding:14px;background:#fff}
+.technical-assistant h3{margin:0 0 6px;color:#123d62;font-size:1.12rem}
+.tech-assistant-thread{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto;padding:12px;background:#f2f7fa;border-radius:12px;margin:12px 0}
+.tech-assistant-welcome,.tech-ai-message{align-self:flex-start;max-width:94%;padding:12px 14px;border-radius:14px 14px 14px 4px;background:#fff;color:#183b57;line-height:1.5;box-shadow:0 1px 3px #153d5c12}
+.tech-user-message{align-self:flex-end;max-width:94%;padding:12px 14px;border-radius:14px 14px 4px 14px;background:#d9f4e7;color:#173c31;line-height:1.5}
+.tech-assistant-compose{display:flex;flex-direction:column;gap:8px}
+.tech-assistant-compose textarea{width:100%;min-height:62px;border:1px solid #cbd9e3;border-radius:12px;padding:12px;font:inherit;resize:vertical}
+.tech-assistant-compose button{width:100%}
+.tech-ai-message a{display:inline-block;margin-top:8px;color:#0879bd;font-weight:800}
