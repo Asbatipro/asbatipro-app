@@ -419,3 +419,11 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .tool-hub-panel[hidden],.tool-hub-detail[hidden],.tool-hub-menu[hidden]{display:none!important}
 .tool-hub-panel{margin-top:8px}
 @media(max-width:420px){.tool-hub-grid{grid-template-columns:1fr}.tool-hub-tile{min-height:74px}}
+
+.report-detail[hidden]{display:none!important}
+.report-detail-card{padding:14px;border:1px solid #cfe0ea;border-radius:12px;background:#f7fbfe}
+.report-detail-card h3{margin-top:0;color:#123d62}
+.report-detail-card h4{margin:16px 0 7px;color:#17648d}
+.report-detail-card p{line-height:1.55;overflow-wrap:anywhere}
+.report-view[aria-expanded="true"]{background:#e8f4fa;color:#123d62}
+#enablePush{width:100%;min-height:48px;margin:8px 0;border:2px solid #1598c8;font-weight:800}
