@@ -175,65 +175,109 @@ async function loadClock(){
  document.querySelector('#clockOut')?.addEventListener('click',async()=>{const {error}=await db.from('time_entries').update({clock_out:new Date().toISOString(),status:'À valider',updated_at:new Date().toISOString()}).eq('id',open.id);if(error)alert(error.message);else loadClock();});
 }
 
+
 let messagingChannel=null, messagingSelected=null, messagingContacts=[];
 async function setupMessaging(){
  const panel=document.querySelector('#messagesPanel');if(!panel||!db||!user)return;
  if(messagingChannel){await db.removeChannel(messagingChannel);messagingChannel=null;}
  const contactsBox=document.querySelector('#chatContacts'),thread=document.querySelector('#chatThread'),header=document.querySelector('#chatHeader'),form=document.querySelector('#chatForm'),input=document.querySelector('#chatInput'),send=document.querySelector('#chatSend'),noticeBox=document.querySelector('#chatNotice');
  const isAdmin=profile?.role==='admin';
- if(isAdmin){
-  const {data,error}=await db.from('profiles').select('id,full_name,active').eq('role','employee').order('full_name');
-  if(error){if(contactsBox)contactsBox.textContent='Impossible de charger les salariés.';return;}
-  messagingContacts=(data||[]).filter(x=>x.active);
- }else{
-  const {data,error}=await db.rpc('get_company_admin_id');
-  if(error||!data){header.textContent='Patron introuvable';thread.innerHTML='<p class="muted">Impossible de trouver le compte AS BatiPro. Contacte le patron.</p>';input.disabled=true;send.disabled=true;return;}
-  messagingContacts=[{id:data,full_name:'AS BatiPro',active:true}];
+ const groupTools=document.querySelector('#chatGroupTools');
+ if(groupTools&&!isAdmin)groupTools.remove();
+ let adminId=null;
+ if(isAdmin)adminId=user.id;
+ else {const {data,error}=await db.rpc('get_company_admin_id');if(error||!data){header.textContent='Patron introuvable';thread.innerHTML='<p class="muted">Impossible de trouver le compte AS BatiPro. Contacte le patron.</p>';input.disabled=true;send.disabled=true;return;}adminId=data;}
+ let people=[];
+ if(isAdmin){const {data,error}=await db.from('profiles').select('id,full_name,active').eq('role','employee').order('full_name');if(error){contactsBox.textContent='Impossible de charger les salariés.';return;}people=(data||[]).filter(p=>p.active);}
+ else people=[{id:adminId,full_name:'AS BatiPro',active:true}];
+ if(isAdmin&&document.querySelector('#chatGroupChoices'))document.querySelector('#chatGroupChoices').innerHTML=people.map(p=>'<label class="chat-member-choice"><input type="checkbox" value="'+p.id+'"> '+esc(p.full_name)+'</label>').join('')||'<p>Aucun salarié actif.</p>';
+ let groups=[];
+ async function refreshGroups(){
+  const {data,error}=await db.from('message_groups').select('id,name,is_broadcast,created_at').order('created_at',{ascending:false});
+  if(error){groups=[];return;}
+  if(isAdmin)groups=data||[];
+  else {
+   const {data:members}=await db.from('message_group_members').select('group_id').eq('user_id',user.id);
+   const ids=(members||[]).map(x=>x.group_id);groups=(data||[]).filter(g=>ids.includes(g.id));
+  }
  }
- if(!messagingSelected||!messagingContacts.some(c=>c.id===messagingSelected))messagingSelected=messagingContacts[0]?.id||null;
+ await refreshGroups();
+ function buildContacts(){
+  const direct=people.map(p=>({id:p.id,name:p.full_name,kind:'direct'}));
+  const groupItems=groups.map(g=>({id:g.id,name:g.name,kind:'group',broadcast:g.is_broadcast}));
+  messagingContacts=[...groupItems,...direct];
+  if(!messagingSelected||!messagingContacts.some(c=>c.id===messagingSelected))messagingSelected=messagingContacts[0]?.id||null;
+ }
+ buildContacts();
  const fmtTime=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  const fmtDay=v=>new Date(v).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
  async function loadContacts(){
   if(!contactsBox)return;
-  const {data,error}=await db.from('messages').select('sender_id,recipient_id,body,created_at,read_at').or('sender_id.eq.'+user.id+',recipient_id.eq.'+user.id).order('created_at',{ascending:false}).limit(500);
-  if(error){contactsBox.textContent='Impossible de charger les conversations.';return;}
-  const rows=data||[];
-  contactsBox.innerHTML=messagingContacts.length?messagingContacts.map(c=>{
-   const msgs=rows.filter(m=>m.sender_id===c.id||m.recipient_id===c.id),last=msgs[0],unread=msgs.filter(m=>m.sender_id===c.id&&m.recipient_id===user.id&&!m.read_at).length;
-   return '<button type="button" class="chat-contact '+(messagingSelected===c.id?'selected':'')+'" data-contact="'+c.id+'"><span class="chat-avatar">'+esc((c.full_name||'S').trim().slice(0,1).toUpperCase())+'</span><span class="chat-contact-copy"><b>'+esc(c.full_name)+'</b><small>'+esc(last?.body||'Aucun message')+'</small></span>'+(unread?'<span class="chat-unread">'+unread+'</span>':'')+'</button>';
-  }).join(''):'<p class="muted">Aucun salarié actif.</p>';
+  contactsBox.innerHTML=messagingContacts.length?messagingContacts.map(c=>'<button type="button" class="chat-contact '+(messagingSelected===c.id?'selected':'')+'" data-kind="'+c.kind+'" data-contact="'+c.id+'"><span class="chat-avatar">'+(c.kind==='group'?'👥':esc((c.name||'S').trim().slice(0,1).toUpperCase()))+'</span><span class="chat-contact-copy"><b>'+esc(c.name)+'</b><small>'+(c.kind==='group'?'Groupe':'Conversation privée')+'</small></span></button>').join(''):'<p class="muted">Aucune conversation pour le moment.</p>';
   contactsBox.querySelectorAll('[data-contact]').forEach(b=>b.onclick=()=>{messagingSelected=b.dataset.contact;loadContacts();loadThread();});
  }
  async function loadThread(){
-  if(!messagingSelected){if(header)header.textContent='Aucune conversation';if(thread)thread.innerHTML='<p class="muted">Aucune conversation disponible.</p>';input.disabled=true;send.disabled=true;return;}
   const contact=messagingContacts.find(c=>c.id===messagingSelected);
-  if(header)header.textContent=contact?.full_name||'Conversation';
+  if(!contact){header.textContent='Choisis une conversation';thread.innerHTML='<p class="muted">Aucune conversation sélectionnée.</p>';input.disabled=true;send.disabled=true;return;}
+  header.textContent=(contact.kind==='group'?'👥 ':'')+contact.name;
   input.disabled=false;send.disabled=false;
-  const {data,error}=await db.from('messages').select('id,sender_id,recipient_id,body,created_at,read_at').or('and(sender_id.eq.'+user.id+',recipient_id.eq.'+messagingSelected+'),and(sender_id.eq.'+messagingSelected+',recipient_id.eq.'+user.id+')').order('created_at',{ascending:true}).limit(300);
-  if(error){thread.innerHTML='<p class="muted">Impossible de charger les messages. Vérifie ta connexion.</p>';return;}
-  const rows=data||[],unread=rows.filter(m=>m.recipient_id===user.id&&!m.read_at).map(m=>m.id);
+  let query=db.from('messages').select('id,sender_id,recipient_id,group_id,body,created_at,read_at').order('created_at',{ascending:true}).limit(300);
+  if(contact.kind==='group')query=query.eq('group_id',contact.id);
+  else query=query.is('group_id',null).or('and(sender_id.eq.'+user.id+',recipient_id.eq.'+contact.id+'),and(sender_id.eq.'+contact.id+',recipient_id.eq.'+user.id+')');
+  const {data,error}=await query;
+  if(error){thread.innerHTML='<p class="muted">Impossible de charger les messages : '+esc(error.message)+'</p>';return;}
+  const rows=data||[];
+  const unread=rows.filter(m=>contact.kind==='direct'&&m.recipient_id===user.id&&!m.read_at).map(m=>m.id);
   if(unread.length)await db.from('messages').update({read_at:new Date().toISOString()}).in('id',unread);
   if(!rows.length){thread.innerHTML='<div class="chat-empty">👋<b>Commence la conversation</b><span>Envoie ton premier message ici.</span></div>';return;}
   let previousDay='';
   thread.innerHTML=rows.map(m=>{
    const day=fmtDay(m.created_at),separator=day!==previousDay?(previousDay=day,'<div class="chat-date">'+day+'</div>'):'';
    const mine=m.sender_id===user.id;
-   return separator+'<div class="chat-line '+(mine?'mine':'theirs')+'"><div class="chat-bubble">'+esc(m.body).replace(/\n/g,'<br>')+'<small>'+fmtTime(m.created_at)+(mine?(m.read_at?' · ✓✓':' · ✓'):'')+'</small></div></div>';
+   const senderName=contact.kind==='group'&&!mine?(people.find(p=>p.id===m.sender_id)?.full_name||'Salarié'):'';
+   return separator+'<div class="chat-line '+(mine?'mine':'theirs')+'"><div class="chat-bubble">'+(senderName?'<b class="chat-sender">'+esc(senderName)+'</b>':'')+esc(m.body).replace(/\n/g,'<br>')+'<small>'+fmtTime(m.created_at)+(mine&&contact.kind==='direct'?(m.read_at?' · ✓✓':' · ✓'):'')+'</small></div></div>';
   }).join('');
-  thread.scrollTop=thread.scrollHeight;await loadContacts();
+  thread.scrollTop=thread.scrollHeight;
  }
- if(contactsBox)await loadContacts();
- await loadThread();
- form?.addEventListener('submit',async e=>{
-  e.preventDefault();const body=input.value.trim();if(!body||!messagingSelected)return;
+ async function sendMessage(){
+  const body=input.value.trim(),contact=messagingContacts.find(c=>c.id===messagingSelected);if(!body||!contact)return;
   send.disabled=true;input.disabled=true;noticeBox.textContent='Envoi…';
-  const {error}=await db.from('messages').insert({sender_id:user.id,recipient_id:messagingSelected,body});
-  if(error){noticeBox.textContent='Message non envoyé. Réessaie.';send.disabled=false;input.disabled=false;return;}
+  const payload=contact.kind==='group'?{sender_id:user.id,recipient_id:null,group_id:contact.id,body}:{sender_id:user.id,recipient_id:contact.id,group_id:null,body};
+  const {error}=await db.from('messages').insert(payload);
+  if(error){noticeBox.textContent='Message non envoyé : '+error.message;send.disabled=false;input.disabled=false;return;}
   input.value='';noticeBox.textContent='';input.disabled=false;send.disabled=false;input.focus();await loadThread();
- });
+ }
+ form?.addEventListener('submit',async e=>{e.preventDefault();await sendMessage();});
  input?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
- messagingChannel=db.channel('asbatipro-messages-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'messages'},payload=>{
-  const m=payload.new||payload.old;if(m&&(m.sender_id===user.id||m.recipient_id===user.id)){loadThread();loadContacts();}
+ async function createGroup(name,memberIds,isBroadcast=false){
+  if(!isAdmin)return null;
+  const {data:group,error}=await db.from('message_groups').insert({name,created_by:user.id,is_broadcast:isBroadcast}).select('id,name,is_broadcast').single();
+  if(error){noticeBox.textContent='Création impossible : '+error.message;return null;}
+  const ids=[...new Set([user.id,...memberIds])];
+  const {error:memberError}=await db.from('message_group_members').insert(ids.map(id=>({group_id:group.id,user_id:id,added_by:user.id})));
+  if(memberError){await db.from('message_groups').delete().eq('id',group.id);noticeBox.textContent='Impossible d’ajouter les membres : '+memberError.message;return null;}
+  await refreshGroups();buildContacts();messagingSelected=group.id;await loadContacts();await loadThread();return group;
+ }
+ document.querySelector('#chatCreateGroup')?.addEventListener('click',async()=>{
+  const name=document.querySelector('#chatGroupName').value.trim(),ids=[...document.querySelectorAll('#chatGroupChoices input:checked')].map(x=>x.value);
+  if(!name){noticeBox.textContent='Donne un nom au groupe.';return;}if(!ids.length){noticeBox.textContent='Choisis au moins un salarié.';return;}
+  const group=await createGroup(name,ids);if(group){document.querySelector('#chatGroupName').value='';document.querySelectorAll('#chatGroupChoices input').forEach(x=>x.checked=false);noticeBox.textContent='Groupe créé.';}
+ });
+ document.querySelector('#chatBroadcast')?.addEventListener('click',async()=>{
+  const existing=groups.find(g=>g.is_broadcast);
+  let group=existing;
+  if(!group)group=await createGroup('Toute l’équipe',people.map(p=>p.id),true);
+  else {
+   const {data:members}=await db.from('message_group_members').select('user_id').eq('group_id',group.id);
+   const current=new Set((members||[]).map(m=>m.user_id)),missing=[user.id,...people.map(p=>p.id)].filter(id=>!current.has(id));
+   if(missing.length){const {error}=await db.from('message_group_members').insert(missing.map(id=>({group_id:group.id,user_id:id,added_by:user.id})));if(error){noticeBox.textContent='Impossible de mettre à jour le groupe : '+error.message;return;}}
+   messagingSelected=group.id;await refreshGroups();buildContacts();await loadContacts();await loadThread();
+  }
+  if(group){messagingSelected=group.id;await loadContacts();await loadThread();input.focus();noticeBox.textContent='Écris ton message : il sera envoyé à toute l’équipe.';}
+ });
+ await loadContacts();await loadThread();
+ messagingChannel=db.channel('asbatipro-messages-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'messages'},async payload=>{
+  const m=payload.new||payload.old;if(m&&(m.sender_id===user.id||m.recipient_id===user.id||m.group_id)){await refreshGroups();buildContacts();await loadContacts();await loadThread();}
  }).subscribe();
 }
 async function loadSitePlans(siteId){
@@ -281,7 +325,7 @@ async function admin(){
  <section class="panel employee-documents"><h2>🔐 Coffre-fort des documents</h2><p class="muted">Dépose les fiches de paie et contrats pour un salarié précis, ou partage les documents généraux avec toute l'équipe. Les documents personnels restent privés.</p><form id="employeeDocumentForm"><label>Destinataire<select name="target" required><option value="shared">Tous les salariés (document partagé)</option>${(employees||[]).filter(e=>e.active).map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join('')}</select></label><label>Nom du document<input name="title" required maxlength="120"></label><label>Catégorie<select name="category"><option>Fiche de paie</option><option>Contrat</option><option>Assurance</option><option>Kbis</option><option>Qualification</option><option>Justificatif</option><option>Formation</option><option>Document société</option><option>Autre</option></select></label><label>Fichier<input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" required></label><button class="primary" type="submit">Déposer le document</button><div id="employeeDocumentNotice"></div></form><h3>Documents déposés</h3><div id="employeeDocumentList">Chargement…</div></section>
 
  <section class="panel"><h2>Mon compte-rendu personnel</h2><p class="muted">Tu peux utiliser le même formulaire que les salariés. Ton accès administrateur te permet de corriger les rapports sans limite.</p>${reportFormHtml()}</section>
- <section class="panel messages-panel" id="messagesPanel"><h2>💬 Messagerie</h2><div class="chat-layout"><aside class="chat-contacts"><div class="chat-heading">Conversations</div><div id="chatContacts">Chargement…</div></aside><div class="chat-main"><div id="chatHeader" class="chat-header">Choisis un salarié</div><div id="chatThread" class="chat-thread"><p class="muted">Sélectionne un salarié pour discuter.</p></div><form id="chatForm" class="chat-compose"><textarea id="chatInput" rows="1" maxlength="4000" placeholder="Écris ton message…" disabled required></textarea><button class="primary" id="chatSend" type="submit" disabled>Envoyer ➤</button></form><div id="chatNotice" class="chat-notice" aria-live="polite"></div></div></div></section>`);
+ <section class="panel messages-panel" id="messagesPanel"><h2>💬 Messagerie</h2><div class="chat-group-tools" id="chatGroupTools"><button type="button" class="primary" id="chatBroadcast">📢 Envoyer à toute l’équipe</button><details class="chat-create-group"><summary>➕ Créer un groupe</summary><label>Nom du groupe<input id="chatGroupName" maxlength="80" placeholder="Ex. Chantier résidence"></label><div id="chatGroupChoices" class="chat-group-choices">Chargement des salariés…</div><button type="button" class="primary" id="chatCreateGroup">Créer le groupe</button></details></div><div class="chat-layout"><aside class="chat-contacts"><div class="chat-heading">Conversations</div><div id="chatContacts">Chargement…</div></aside><div class="chat-main"><div id="chatHeader" class="chat-header">Choisis un salarié</div><div id="chatThread" class="chat-thread"><p class="muted">Sélectionne un salarié pour discuter.</p></div><form id="chatForm" class="chat-compose"><textarea id="chatInput" rows="1" maxlength="4000" placeholder="Écris ton message…" disabled required></textarea><button class="primary" id="chatSend" type="submit" disabled>Envoyer ➤</button></form><div id="chatNotice" class="chat-notice" aria-live="polite"></div></div></div></section>`);
  document.querySelectorAll('.salary-delete').forEach(btn=>btn.onclick=async()=>{if(!confirm('Supprimer uniquement les informations de salaire de '+btn.dataset.name+' ? Le compte salarié et ses pointages ne seront pas touchés.'))return;btn.disabled=true;const {error}=await db.from('employee_compensation').delete().eq('employee_id',btn.dataset.employee);if(error){alert('Impossible de supprimer le salaire : '+error.message);btn.disabled=false;return;}alert('Informations de salaire supprimées.');admin();});
  document.querySelectorAll('.payment-form').forEach(form=>form.onsubmit=async ev=>{ev.preventDefault();const f=new FormData(form),amount=Number(f.get('amount'));if(!(amount>0)){alert('Montant invalide.');return;}const {error}=await db.from('employee_payments').insert({employee_id:f.get('employee_id'),month_start:as,paid_on:f.get('paid_on'),amount,note:f.get('note')||null,created_by:user.id});if(error){alert('Paiement impossible : '+error.message);return;}admin();});
  document.querySelectorAll('.payment-delete').forEach(btn=>btn.onclick=async()=>{if(!confirm('Supprimer cet enregistrement de paiement ?'))return;const {error}=await db.from('employee_payments').delete().eq('id',btn.dataset.id);if(error)alert(error.message);else admin();});
