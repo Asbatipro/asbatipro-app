@@ -165,7 +165,7 @@ async function send(e){
    const up=await db.storage.from('chantier-photos').upload(path,file);if(up.error)throw up.error;
    const media=await db.from('report_photos').insert({report_id:r.data.id,employee_id:user.id,storage_path:path,file_name:file.name,media_type:file.type.startsWith('video/')?'video':'photo'});if(media.error)throw media.error;
   }
-  const {data:adminProfile}=await db.from('profiles').select('id').eq('role','admin').eq('active',true).limit(1).maybeSingle();if(adminProfile?.id)await sendPushNotification('daily_report',r.data.id,adminProfile.id,'Nouveau rapport de chantier','Un salarié vient d’envoyer son rapport journalier.','./?open=reports');const {data:adminProfile}=await db.from('profiles').select('id').eq('role','admin').eq('active',true).limit(1).maybeSingle();if(adminProfile?.id)await sendPushNotification('daily_report',r.data.id,adminProfile.id,'Nouveau rapport de chantier','Un salarié vient d’envoyer son rapport journalier.','./?open=reports');form.reset();notice('Compte-rendu envoyé. Tu peux le modifier pendant 3 heures.');await history();
+  const {data:adminProfile}=await db.from('profiles').select('id').eq('role','admin').eq('active',true).limit(1).maybeSingle();if(adminProfile?.id)await sendPushNotification('daily_report',r.data.id,adminProfile.id,'Nouveau rapport de chantier','Un salarié vient d’envoyer son rapport journalier.','./?open=reports');form.reset();notice('Compte-rendu envoyé. Tu peux le modifier pendant 3 heures.');await history();
  }catch(x){notice('Erreur : '+x.message,true);}finally{if(submit)submit.disabled=false;}
 }
 async function loadClock(){
