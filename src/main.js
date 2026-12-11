@@ -92,6 +92,7 @@ function setupAppNavigation(){
  bottom.querySelector('[data-home]')?.addEventListener('click',()=>{bottom.querySelectorAll('button').forEach(n=>n.classList.remove('active'));bottom.querySelector('[data-home]').classList.add('active');showHome();});
  bottom.querySelectorAll('[data-open-page]').forEach(b=>b.addEventListener('click',()=>{bottom.querySelectorAll('button').forEach(n=>n.classList.remove('active'));b.classList.add('active');showPage(b.dataset.openPage);}));
  showHome();
+ const requested=new URLSearchParams(location.search).get('open');if(requested){const match=pageItems.find(x=>requested==='messages'?x.label.toLowerCase().includes('messagerie'):requested==='tasks'?x.label.toLowerCase().includes('tâche'):requested==='planning'?(x.label.toLowerCase().includes('rendez')||x.label.toLowerCase().includes('planning')):requested==='reports'?x.label.toLowerCase().includes('rapport'):false);if(match)showPage(match.id);}
 }
 function notice(m,bad=false){let e=document.querySelector('#notice');if(e){e.textContent=m;e.className=bad?'notice error':'notice';}}
 function base64UrlToUint8Array(value){const padding='='.repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
