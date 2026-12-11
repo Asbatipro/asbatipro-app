@@ -345,3 +345,14 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .tech-assistant-compose textarea{width:100%;min-height:62px;border:1px solid #cbd9e3;border-radius:12px;padding:12px;font:inherit;resize:vertical}
 .tech-assistant-compose button{width:100%}
 .tech-ai-message a{display:inline-block;margin-top:8px;color:#0879bd;font-weight:800}
+
+
+/* Outils techniques de chantier */
+.trade-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.trade-tool{min-width:0;border:1px solid #d5e3ec;border-radius:14px;padding:13px;background:#f8fbfd}
+.trade-tool h3{margin:0 0 10px;color:#123d62;font-size:1rem}
+.trade-tool label{display:block;margin:8px 0;font-size:.9rem;font-weight:650;color:#23445d}
+.trade-tool input{display:block;width:100%;min-width:0;margin-top:5px;padding:10px;border:1px solid #cbd9e3;border-radius:9px;font:inherit;background:#fff}
+.trade-tool button{width:100%;margin-top:8px}
+.trade-result{display:block;min-height:42px;margin-top:9px;padding:10px;border-radius:9px;background:#e8f4fa;color:#123d62;font-weight:750;line-height:1.45}
+@media(max-width:560px){.trade-tool-grid{grid-template-columns:1fr}.trade-tool{padding:12px}}
