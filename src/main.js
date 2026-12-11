@@ -276,8 +276,15 @@ async function setupMessaging(){
    const day=fmtDay(m.created_at),separator=day!==previousDay?(previousDay=day,'<div class="chat-date">'+day+'</div>'):'';
    const mine=m.sender_id===user.id;
    const senderName=contact.kind==='group'&&!mine?(people.find(p=>p.id===m.sender_id)?.full_name||'Salarié'):'';
-   return separator+'<div class="chat-line '+(mine?'mine':'theirs')+'"><div class="chat-bubble">'+(senderName?'<b class="chat-sender">'+esc(senderName)+'</b>':'')+esc(m.body).replace(/\n/g,'<br>')+'<small>'+fmtTime(m.created_at)+(mine&&contact.kind==='direct'?(m.read_at?' · ✓✓':' · ✓'):'')+'</small></div></div>';
+   return separator+'<div class="chat-line '+(mine?'mine':'theirs')+'"><div class="chat-bubble" data-message-id="'+m.id+'" data-message-owner="'+(mine?'1':'0')+'">'+(senderName?'<b class="chat-sender">'+esc(senderName)+'</b>':'')+esc(m.body).replace(/\n/g,'<br>')+'<small>'+fmtTime(m.created_at)+(mine&&contact.kind==='direct'?(m.read_at?' · ✓✓':' · ✓'):'')+'</small></div></div>';
   }).join('');
+  thread.querySelectorAll('[data-message-id]').forEach(bubble=>{
+   let hold=null,held=false;
+   const stop=()=>{if(hold){clearTimeout(hold);hold=null;}};
+   bubble.addEventListener('pointerdown',()=>{held=false;hold=setTimeout(()=>{held=true;const msgId=bubble.dataset.messageId,canDelete=isAdmin||bubble.dataset.messageOwner==='1';if(!canDelete){noticeBox.textContent='Tu peux supprimer uniquement tes propres messages.';return;}let actions=thread.querySelector('#chatMessageActions');if(!actions){actions=document.createElement('div');actions.id='chatMessageActions';actions.className='chat-message-actions';thread.prepend(actions);}actions.innerHTML='<span>Message sélectionné</span><button type="button" data-delete-message>🗑 Supprimer</button><button type="button" data-close-message>✕</button>';actions.querySelector('[data-close-message]').onclick=()=>actions.remove();actions.querySelector('[data-delete-message]').onclick=async()=>{if(!confirm('Supprimer définitivement ce message pour tous les participants ?'))return;const {error}=await db.from('messages').delete().eq('id',msgId);if(error){noticeBox.textContent='Suppression impossible : '+error.message;return;}actions.remove();await loadThread();noticeBox.textContent='Message supprimé.';};},550);});
+   ['pointerup','pointerleave','pointercancel'].forEach(ev=>bubble.addEventListener(ev,stop));
+   bubble.addEventListener('contextmenu',e=>{e.preventDefault();bubble.dispatchEvent(new PointerEvent('pointerdown'));});
+  });
   thread.scrollTop=thread.scrollHeight;
  }
  async function sendMessage(){
