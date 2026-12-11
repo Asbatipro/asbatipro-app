@@ -320,3 +320,11 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 /* Bouton de suppression des groupes, toujours visible sur mobile */
 .chat-contact-menu{flex:0 0 auto!important;width:auto!important;min-width:94px;padding:8px 10px!important;margin:8px;border:1px solid #f1b8b8!important;border-radius:10px;background:#fff3f3!important;color:#b42318!important;font-size:12px!important;font-weight:800!important;white-space:nowrap}
 .chat-contact-menu:active,.chat-contact-menu:hover{background:#ffe1e1!important;color:#981b1b!important}
+
+/* Sélection multiple des groupes façon WhatsApp */
+.chat-selection-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#0876bd;color:#fff;font-weight:800;border-bottom:1px solid #dce7ef}
+.chat-selection-actions{display:flex;align-items:center;gap:8px}
+.chat-selection-actions button{min-width:40px;height:40px;border:0;border-radius:50%;background:#fff;color:#123c67;font-size:19px;cursor:pointer}
+.chat-contact-wrap.group-selected{background:#dceffc;outline:2px solid #0876bd;outline-offset:-2px}
+.chat-check{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#0876bd;color:#fff;font-weight:900}
+.chat-contact{touch-action:pan-y;user-select:none;-webkit-user-select:none}
