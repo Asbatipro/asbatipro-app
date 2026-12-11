@@ -76,6 +76,45 @@ function setupTradeTools(){
   });
  });
 }
+function setupToolHub(){
+ document.querySelectorAll('.tools-page').forEach(root=>{
+  if(root.dataset.hubReady)return;
+  root.dataset.hubReady='1';root.setAttribute('data-phone-tools','');
+  const grid=root.querySelector('.phone-tool-grid');
+  const tools=grid?[...grid.querySelectorAll(':scope > .phone-tool')]:[];
+  const scanner=root.querySelector('.scanner-tool');
+  const handbook=root.querySelector('.tool-handbook');
+  const calculator=root.querySelector('.calculator-panel')||root.querySelector('.calculator')?.closest('.calculator-panel');
+  const trade=root.querySelector('.trade-tools');
+  const panels=[];
+  tools.forEach((el,i)=>{const title=el.querySelector('h3')?.textContent?.trim()||'Outil';panels.push({title,icon:title.split(' ')[0],el});});
+  [[scanner,'Scanner de documents','📄'],[calculator,'Calculatrice','🧮'],[trade,'Calculs plomberie • chauffage • VMC','🧰'],[handbook,'Fiche technique – outils du métier','📖']].forEach(([el,title,icon])=>{if(el)panels.push({title,icon,el});});
+  if(!panels.length)return;
+  const intro=root.querySelector(':scope > p');
+  const heading=root.querySelector(':scope > h2');
+  const phoneHeading=root.querySelector('.phone-tools > h2');
+  const hub=document.createElement('div');hub.className='tool-hub-menu';hub.innerHTML='<p class="muted">Choisis un outil pour l’ouvrir.</p><div class="tool-hub-grid"></div>';
+  const gridMenu=hub.querySelector('.tool-hub-grid');
+  const detail=document.createElement('div');detail.className='tool-hub-detail';detail.hidden=true;
+  const back=document.createElement('button');back.type='button';back.className='secondary tool-hub-back';back.textContent='← Retour à tous les outils';
+  detail.append(back);
+  panels.forEach((p,i)=>{
+   p.el.classList.add('tool-hub-panel');p.el.hidden=true;detail.append(p.el);
+   const b=document.createElement('button');b.type='button';b.className='tool-hub-tile';b.innerHTML='<span class="tool-hub-icon">'+p.icon+'</span><span class="tool-hub-label">'+p.title.replace(p.icon,'').trim()+'</span><span class="tool-hub-arrow">›</span>';
+   b.addEventListener('click',()=>{panels.forEach(x=>x.el.hidden=true);p.el.hidden=false;hub.hidden=true;detail.hidden=false;});
+   gridMenu.append(b);
+  });
+  back.addEventListener('click',()=>{detail.hidden=true;hub.hidden=false;panels.forEach(p=>p.el.hidden=true);});
+  if(phoneHeading)phoneHeading.remove();
+  if(grid)grid.remove();
+  if(scanner)scanner.remove();
+  if(handbook)handbook.remove();
+  if(calculator)calculator.remove();
+  if(trade)trade.remove();
+  if(intro)intro.after(hub);else if(heading)heading.after(hub);else root.prepend(hub);
+  root.append(detail);
+ });
+}
 function setupDocumentScanner(){
  document.querySelectorAll('[data-document-scanner]').forEach(root=>{
   if(root.dataset.ready)return;root.dataset.ready='1';
@@ -151,7 +190,7 @@ function setupPhoneTradeTools(){
  });
 }
 function setupCalculators(){document.querySelectorAll('[data-calculator]').forEach(calc=>{if(calc.dataset.ready)return;calc.dataset.ready='1';let display='0',stored=null,operator=null,replace=false;const out=calc.querySelector('.calc-display');const show=()=>{out.textContent=display.replace('.',',');};const num=n=>{if(!Number.isFinite(n))return 'Erreur';return String(Number(n.toPrecision(12)));};const run=()=>{const a=Number(stored),b=Number(display);if(operator==='+')return a+b;if(operator==='-')return a-b;if(operator==='*')return a*b;if(operator==='/')return b===0?NaN:a/b;return b;};calc.addEventListener('click',e=>{const b=e.target.closest('[data-calc]');if(!b)return;const k=b.dataset.calc;if(k==='clear'){display='0';stored=null;operator=null;replace=false;}else if(k==='back'){display=display.length>1?display.slice(0,-1):'0';}else if(k==='sign'){if(display!=='0')display=display.startsWith('-')?display.slice(1):'-'+display;}else if(k==='percent'){display=num(Number(display)/100);}else if(['+','-','*','/'].includes(k)){if(operator&&stored!==null)display=num(run());stored=display;operator=k;replace=true;}else if(k==='='){if(operator&&stored!==null){display=num(run());stored=null;operator=null;replace=true;}}else if(k==='.'){if(replace){display='0';replace=false;}if(!display.includes('.'))display+='.';}else if(/^\d$/.test(k)){if(replace||display==='0'){display=k;replace=false;}else if(display.length<14)display+=k;}show();});show();});}
-function shell(html){app.innerHTML=`<header><button id="menuToggle" class="menu-toggle" type="button" aria-label="Ouvrir le menu">☰</button><div class="brand"><div class="mark">AS</div><div><b>AS BatiPro</b><small>${tr('tag')}</small></div></div><div class="head-actions"><button id="installApp" class="ghost install-app" type="button">⬇ Installer</button>${languageControl()}${user?'<button id="notifToggle" class="ghost" aria-label="Notifications">🔔 <span id="notifCount">0</span></button><button id="logout" class="ghost">'+tr('logout')+'</button>':''}</div></header>${user?'<section id="notifPanel" class="notif-panel" hidden><div class="notif-head"><b>Notifications</b><button id="notifClose" class="secondary" type="button">Fermer</button></div><button id="enablePush" class="secondary" type="button">🔔 Activer les notifications du téléphone</button><p id="pushStatus" class="muted">Pour recevoir les alertes lorsque l’application est fermée, autorise les notifications.</p><div id="notifItems">Chargement…</div></section>':''}<div class="language-bar"${rtl}><span>🌐 ${tr('language')} / Changer la langue</span><select id="langMain" aria-label="Changer la langue">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${lang===k?'selected':''}>${v}</option>`).join('')}</select></div><main${rtl}>${html}</main><footer>${tr('footer')}</footer>`;const installButton=document.querySelector('#installApp');if(installButton)installButton.hidden=false;applyLanguage();setupCalculators();setupTradeTools();setupPhoneTradeTools();setupDocumentScanner();document.querySelector('#logout')?.addEventListener('click',()=>db.auth.signOut());const changeLanguage=e=>{lang=e.target.value;localStorage.setItem('asbatipro_lang',lang);render();};document.querySelector('#lang')?.addEventListener('change',changeLanguage);document.querySelector('#langMain')?.addEventListener('change',changeLanguage);document.querySelector('#notifToggle')?.addEventListener('click',()=>{const p=document.querySelector('#notifPanel');p.hidden=!p.hidden;if(!p.hidden)loadNotifications();});document.querySelector('#notifClose')?.addEventListener('click',()=>document.querySelector('#notifPanel').hidden=true);document.querySelector('#enablePush')?.addEventListener('click',enablePushNotifications);document.querySelector('#installApp')?.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.querySelector('#installApp').hidden=true;}else{alert('Pour installer AS BatiPro : ouvre le menu ⋮ de Chrome puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».');}});if(user){setupAppNavigation();loadNotifications();setupMessaging();}}
+function shell(html){app.innerHTML=`<header><button id="menuToggle" class="menu-toggle" type="button" aria-label="Ouvrir le menu">☰</button><div class="brand"><div class="mark">AS</div><div><b>AS BatiPro</b><small>${tr('tag')}</small></div></div><div class="head-actions"><button id="installApp" class="ghost install-app" type="button">⬇ Installer</button>${languageControl()}${user?'<button id="notifToggle" class="ghost" aria-label="Notifications">🔔 <span id="notifCount">0</span></button><button id="logout" class="ghost">'+tr('logout')+'</button>':''}</div></header>${user?'<section id="notifPanel" class="notif-panel" hidden><div class="notif-head"><b>Notifications</b><button id="notifClose" class="secondary" type="button">Fermer</button></div><button id="enablePush" class="secondary" type="button">🔔 Activer les notifications du téléphone</button><p id="pushStatus" class="muted">Pour recevoir les alertes lorsque l’application est fermée, autorise les notifications.</p><div id="notifItems">Chargement…</div></section>':''}<div class="language-bar"${rtl}><span>🌐 ${tr('language')} / Changer la langue</span><select id="langMain" aria-label="Changer la langue">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${lang===k?'selected':''}>${v}</option>`).join('')}</select></div><main${rtl}>${html}</main><footer>${tr('footer')}</footer>`;const installButton=document.querySelector('#installApp');if(installButton)installButton.hidden=false;applyLanguage();setupCalculators();setupTradeTools();setupPhoneTradeTools();setupDocumentScanner();setupToolHub();document.querySelector('#logout')?.addEventListener('click',()=>db.auth.signOut());const changeLanguage=e=>{lang=e.target.value;localStorage.setItem('asbatipro_lang',lang);render();};document.querySelector('#lang')?.addEventListener('change',changeLanguage);document.querySelector('#langMain')?.addEventListener('change',changeLanguage);document.querySelector('#notifToggle')?.addEventListener('click',()=>{const p=document.querySelector('#notifPanel');p.hidden=!p.hidden;if(!p.hidden)loadNotifications();});document.querySelector('#notifClose')?.addEventListener('click',()=>document.querySelector('#notifPanel').hidden=true);document.querySelector('#enablePush')?.addEventListener('click',enablePushNotifications);document.querySelector('#installApp')?.addEventListener('click',async()=>{if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;document.querySelector('#installApp').hidden=true;}else{alert('Pour installer AS BatiPro : ouvre le menu ⋮ de Chrome puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».');}});if(user){setupAppNavigation();loadNotifications();setupMessaging();}}
 function setupAppNavigation(){
  const main=document.querySelector('main');if(!main||!user)return;
  const panels=[...main.querySelectorAll(':scope > section')];if(!panels.length)return;
