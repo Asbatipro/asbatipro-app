@@ -237,7 +237,7 @@ async function setupMessaging(){
    const rows=[...selectedDirectIds].map(id=>({user_id:user.id,other_user_id:id,hidden_at:new Date().toISOString()}));
    const {error}=await db.from('message_conversation_hides').upsert(rows,{onConflict:'user_id,other_user_id'});
    if(error){noticeBox.textContent='Suppression impossible : '+error.message;return;}
-   selectedDirectIds.clear();if(selectedDirectIds.has(messagingSelected))messagingSelected=null;
+   const deletingCurrent=selectedDirectIds.has(messagingSelected);selectedDirectIds.clear();if(deletingCurrent)messagingSelected=null;
    await reloadHiddenConversations();buildContacts();await loadContacts();await loadThread();noticeBox.textContent='Conversations supprimées de ta liste.';
   });
  }
