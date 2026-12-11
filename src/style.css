@@ -462,3 +462,6 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 }
 
 .attendance-month-summary{margin:18px 0;padding:16px;border:1px solid #d9e5ed;border-radius:14px;background:#f8fbfd}.attendance-month-summary h3{margin:12px 0 8px;color:#123d62}.attendance-month-summary .attendance-totals{margin:10px 0 18px}.attendance-month-summary .attendance-totals>div{min-width:0}
+
+/* Private manager attendance and payroll summary */
+.attendance-pay-box{margin:18px 0;padding:16px;border:1px solid #c9dce8;border-radius:16px;background:#f2f8fc}.attendance-pay-box h3{margin-top:0}.attendance-pay-result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.attendance-pay-result>div{padding:12px;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:6px}.attendance-pay-result small{color:#60717d}.attendance-pay-result b{font-size:1.08rem;color:#123b5c}.attendance-pay-result .payable{background:#e5f5ee}@media(max-width:520px){.attendance-pay-result{grid-template-columns:1fr}.attendance-pay-result>div{flex-direction:row;align-items:center;justify-content:space-between}}
