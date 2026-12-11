@@ -180,12 +180,12 @@ let messagingChannel=null, messagingSelected=null, messagingContacts=[];
 async function setupTechnicalAssistant(){
  const form=document.querySelector('#techAssistantForm');if(!form||!db||!user)return;
  const box=document.querySelector('#techAssistantThread'),input=document.querySelector('#techAssistantInput'),send=document.querySelector('#techAssistantSend'),notice=document.querySelector('#techAssistantNotice');
- const history=[];
+ const history=[];let assistantBusy=false;
  form.onsubmit=async e=>{
-  e.preventDefault();const question=input.value.trim();if(!question)return;
+  e.preventDefault();if(assistantBusy)return;const question=input.value.trim();if(!question)return;assistantBusy=true;
   history.push({role:'user',text:question});box.insertAdjacentHTML('beforeend','<div class="tech-user-message">'+esc(question)+'</div><div class="tech-ai-message" id="techAssistantPending">Recherche de la réponse…</div>');input.value='';send.disabled=true;box.scrollTop=box.scrollHeight;
   const {data,error}=await db.functions.invoke('technical-assistant',{body:{message:question,history:history.slice(-8)}});
-  document.querySelector('#techAssistantPending')?.remove();send.disabled=false;
+  document.querySelector('#techAssistantPending')?.remove();send.disabled=false;assistantBusy=false;
   if(error||!data?.answer){notice.textContent='Assistante indisponible pour le moment. '+(error?.message||data?.error||'');history.pop();return;}
   history.push({role:'assistant',text:data.answer});
   let html=esc(data.answer).replace(/\n/g,'<br>');
