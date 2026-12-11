@@ -289,3 +289,15 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .chat-notice{min-height:18px;padding:0 12px 6px;color:#687b8a;font-size:12px}
 .chat-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:65px 12px;color:#607589;text-align:center}
 @media(max-width:620px){.chat-layout{grid-template-columns:1fr;min-height:0;max-height:none}.chat-contacts{max-height:190px;overflow:auto}.chat-main{min-height:430px}.chat-thread{min-height:260px;max-height:420px}.employee-chat .chat-main{min-height:480px}.chat-compose{padding:8px}.chat-compose button{padding:10px 12px}}
+
+
+/* Outils de groupes de la messagerie */
+.chat-group-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin:12px 0 16px}
+.chat-create-group{flex:1 1 260px;border:1px solid #dce7ef;border-radius:12px;padding:10px 12px;background:#f8fbfd}
+.chat-create-group summary{font-weight:800;color:#17496d;cursor:pointer;padding:5px}
+.chat-create-group label{display:grid;gap:6px;margin:10px 0;color:#35546b;font-weight:700}
+.chat-create-group input:not([type=checkbox]){width:100%;padding:10px;border:1px solid #cbd9e3;border-radius:9px}
+.chat-group-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px;max-height:180px;overflow:auto;padding:8px;background:#fff;border:1px solid #e3ebf0;border-radius:9px}
+.chat-member-choice{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px;margin:0!important;font-weight:500!important}
+.chat-member-choice input{width:18px;height:18px}
+.chat-sender{display:block;margin-bottom:4px;color:#0876bd;font-size:12px}
