@@ -356,3 +356,31 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .trade-tool button{width:100%;margin-top:8px}
 .trade-result{display:block;min-height:42px;margin-top:9px;padding:10px;border-radius:9px;background:#e8f4fa;color:#123d62;font-weight:750;line-height:1.45}
 @media(max-width:560px){.trade-tool-grid{grid-template-columns:1fr}.trade-tool{padding:12px}}
+
+
+/* Outils téléphone et carnet technique */
+.phone-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.phone-tool{min-width:0;padding:14px;border:1px solid #d5e3ec;border-radius:14px;background:#f8fbfd}
+.phone-tool h3{margin:0 0 9px;color:#123d62;font-size:1rem}
+.phone-tool label{display:block;margin:8px 0;font-weight:650;font-size:.9rem;color:#23445d}
+.phone-tool input{display:block;width:100%;min-width:0;margin-top:5px;padding:10px;border:1px solid #cbd9e3;border-radius:9px;font:inherit;background:#fff}
+.phone-tool button{width:100%;margin-top:8px}
+.phone-tool small,.phone-tool .muted{display:block;margin-top:8px;line-height:1.45}
+.level-gauge{position:relative;width:124px;height:124px;margin:12px auto;border:5px solid #173b5b;border-radius:50%;background:radial-gradient(circle,#fff 0 55%,#e6f4fb 56% 100%);overflow:hidden}
+.level-line{position:absolute;left:8px;right:8px;top:50%;height:2px;background:#1498ce}
+.level-dot{position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-7px;border-radius:50%;background:#159bd0;border:2px solid #fff;box-shadow:0 1px 5px #123d62}
+.compass-face{position:relative;width:124px;height:124px;margin:12px auto;border:5px solid #173b5b;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 5px #e6f4fb}
+.compass-face span{position:absolute;font-weight:800;color:#123d62}
+.compass-face span:nth-child(1){top:5px;left:50%;transform:translateX(-50%)}
+.compass-face span:nth-child(2){right:8px;top:50%;transform:translateY(-50%)}
+.compass-face span:nth-child(3){bottom:5px;left:50%;transform:translateX(-50%)}
+.compass-face span:nth-child(4){left:8px;top:50%;transform:translateY(-50%)}
+.compass-face i{position:absolute;left:50%;top:50%;height:42px;width:3px;background:#e14b43;transform:translate(-50%,-90%);transform-origin:50% 90%}
+.tool-book{max-width:720px;margin:12px auto;padding:18px;border:2px solid #d0e0e9;border-radius:14px;background:linear-gradient(135deg,#fff,#f3f8fb);box-shadow:0 3px 12px #163c5b12}
+.tool-book h3{margin:0 0 12px;padding-bottom:10px;border-bottom:2px solid #1698ca;color:#123d62}
+.tool-book ol{padding-left:24px;columns:2;column-gap:28px}
+.tool-book li{break-inside:avoid;padding:5px 0;line-height:1.35}
+.book-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid #d5e3ec}
+.book-controls button{flex:1;min-width:120px}
+.book-controls b{white-space:nowrap;color:#123d62}
+@media(max-width:560px){.phone-tool-grid{grid-template-columns:1fr}.tool-book{padding:13px}.tool-book ol{columns:1}.book-controls{display:grid;grid-template-columns:1fr 1fr}.book-controls b{grid-column:1/-1;grid-row:1;text-align:center}}
