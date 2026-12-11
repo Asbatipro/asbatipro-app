@@ -245,7 +245,7 @@ function reportFormHtml(){
 let employeeAttendanceMonth=new Date();let employeeAttendanceSelected=new Date().toLocaleDateString('en-CA');
 function employee(){
  shell(`<section class="welcome"><span class="eyebrow">${tr('spaceEmp')}</span><h1>${tr('hello')} ${esc(profile.full_name)}</h1><p>${tr('declare')}</p></section>
- <section class="panel tools-page"><h2>🧰 Outils</h2><p class="muted">Tous les outils du chantier réunis au même endroit.</p><div class="phone-tools"><h2>📱 Outils du téléphone et mesures chantier</h2>
+ <section class="panel tools-page" data-phone-tools><h2>🧰 Outils</h2><p class="muted">Tous les outils du chantier réunis au même endroit.</p><div class="phone-tools"><h2>📱 Outils du téléphone et mesures chantier</h2>
 <div class="phone-tool-grid">
 <article class="phone-tool"><h3>🔦 Lampe torche</h3><button type="button" class="primary" data-flashlight>Allumer la lampe</button><p data-flash-status class="muted">Le flash dépend de la compatibilité du téléphone et du navigateur.</p></article>
 <article class="phone-tool"><h3>📐 Mesurer une surface</h3><p class="muted">Saisis longueur et largeur en mètres.</p><label>Longueur (m)<input name="area_a" type="number" min="0" step="any" placeholder="Ex. 4,20"></label><label>Largeur (m)<input name="area_b" type="number" min="0" step="any" placeholder="Ex. 3,50"></label><button type="button" class="secondary" data-area-calc>Calculer la surface</button><output data-area-result class="trade-result"></output></article>
