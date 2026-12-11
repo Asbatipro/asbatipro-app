@@ -617,10 +617,23 @@ async function admin(){
   if(box.dataset.loaded==='1'&&!box.hidden){box.hidden=true;box.style.display='none';return;}
   box.hidden=false;box.style.display='block';box.dataset.loading='1';box.innerHTML='<div class="report-detail-card"><p>Chargement du rapport…</p></div>';
   try{
-   const {data,error}=await db.rpc('get_daily_report_detail',{p_report_id:id});
-   if(error)throw error;
-   if(!data||!data.report)throw new Error('Le rapport est introuvable ou inaccessible.');
-   const r=data.report,tasks=data.tasks||[],media=data.media||[];
+   // Lecture directe des tables Supabase, sans dépendre d'une fonction RPC absente du schéma.
+   const [{data:r,error:reportError},{data:tasks,error:tasksError},{data:media,error:mediaError}]=await Promise.all([
+    db.from('daily_reports').select('*').eq('id',id).maybeSingle(),
+    db.from('report_tasks').select('*').eq('report_id',id).order('created_at',{ascending:true}),
+    db.from('report_photos').select('*').eq('report_id',id).order('created_at',{ascending:true})
+   ]);
+   if(reportError)throw reportError;
+   if(tasksError)throw tasksError;
+   if(mediaError)throw mediaError;
+   if(!r)throw new Error('Le rapport est introuvable ou inaccessible.');
+   const [{data:employee},{data:site}]=await Promise.all([
+    db.from('profiles').select('full_name').eq('id',r.employee_id).maybeSingle(),
+    db.from('sites').select('name').eq('id',r.site_id).maybeSingle()
+   ]);
+   r.employee_name=employee?.full_name||'';
+   r.site_name=site?.name||'';
+   
    let html='<div class="report-detail-card"><h3>Rapport du '+new Date(r.work_date+'T12:00:00').toLocaleDateString('fr-FR')+'</h3>';
    html+='<p><b>Salarié :</b> '+esc(r.employee_name||'')+'</p><p><b>Chantier :</b> '+esc(r.site_name||'Non précisé')+'</p>';
    if(r.building)html+='<p><b>Bâtiment :</b> '+esc(r.building)+'</p>';
@@ -630,7 +643,7 @@ async function admin(){
    if(r.details)html+='<p><b>Détails :</b><br>'+esc(r.details).replace(/\n/g,'<br>')+'</p>';
    html+='<h4>Travaux réalisés</h4>'+(tasks.length?'<ul>'+tasks.map(x=>'<li>'+esc(x.task_name||'Tâche')+(x.quantity!=null?' — '+esc(String(x.quantity))+' '+esc(x.unit||''):'')+'</li>').join('')+'</ul>':'<p>Aucune tâche détaillée dans ce rapport.</p>');
    html+='<h4>Photos et vidéos</h4>';
-   if(media.length){for(const m of media){let url=null;for(const bucket of ['chantier-photos','report-photos','daily-reports']){const signed=await db.storage.from(bucket).createSignedUrl(m.storage_path,3600);if(!signed.error&&signed.data?.signedUrl){url=signed.data.signedUrl;break;}}if(url)html+=m.media_type==='video'?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ '+esc(m.file_name||'Voir la vidéo')+'</a></p>':'<a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" src="'+url+'" alt="'+esc(m.file_name||'Photo')+'"></a>';else html+='<p>Pièce jointe inaccessible : '+esc(m.file_name||'fichier')+'</p>';}}
+   if(media.length){for(const m of media){let url=null;for(const bucket of ['chantier-photos','report-photos','daily-reports']){const signed=await db.storage.from(bucket).createSignedUrl(m.storage_path,3600);if(!signed.error&&signed.data?.signedUrl){url=signed.data.signedUrl;break;}}if(url)const isVideo=(m.media_type||'').toLowerCase()==='video'||/\\.(mp4|mov|webm|m4v)$/i.test(m.file_name||'');html+=isVideo?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ '+esc(m.file_name||'Voir la vidéo')+'</a></p>':'<a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" src="'+url+'" alt="'+esc(m.file_name||'Photo')+'"></a>';else html+='<p>Pièce jointe inaccessible : '+esc(m.file_name||'fichier')+'</p>';}}
    else html+='<p>Aucune photo ou vidéo jointe.</p>';
    html+='</div>';box.innerHTML=html;box.dataset.loaded='1';
   }catch(err){box.innerHTML='<div class="report-detail-card"><h3>Erreur de lecture</h3><p>'+esc(err.message||'Erreur inconnue')+'</p><button type="button" class="secondary" data-report-retry="'+id+'">Réessayer</button></div>';console.error('Lecture rapport AS BatiPro',err);}
