@@ -466,9 +466,9 @@ async function setupMessaging(){
  async function sendMessage(){
   const body=input.value.trim(),contact=messagingContacts.find(c=>c.id===messagingSelected);if(!body||!contact)return;
   send.disabled=true;input.disabled=true;noticeBox.textContent='Envoi…';
-  const payload=contact.kind==='group'?{sender_id:user.id,recipient_id:null,group_id:contact.id,body}:{sender_id:user.id,recipient_id:contact.id,group_id:null,body};
-  const {data:sentMessage,error}=await db.from('messages').insert(payload).select('id').single();
+  const {data:messageId,error}=await db.rpc('send_chat_message',{p_recipient_id:contact.kind==='group'?null:contact.id,p_group_id:contact.kind==='group'?contact.id:null,p_body:body});
   if(error){noticeBox.textContent='Message non envoyé : '+error.message;send.disabled=false;input.disabled=false;return;}
+  const sentMessage={id:messageId};
   if(contact.kind==='direct')await sendPushNotification('message',sentMessage.id,contact.id,'Nouveau message – AS BatiPro',body,'./?open=messages');
   input.value='';noticeBox.textContent='';input.disabled=false;send.disabled=false;input.focus();await loadThread();
  }
