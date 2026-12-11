@@ -1,4 +1,4 @@
-const CACHE='asbatipro-shell-v26';
+const CACHE='asbatipro-shell-v27';
 const BASE=self.registration.scope;
 const ASSETS=[BASE,BASE+'index.html',BASE+'manifest.webmanifest',BASE+'asbatipro-icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
@@ -9,7 +9,7 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
  const requestUrl=new URL(e.request.url);
  const isPage=e.request.mode==='navigate'||requestUrl.pathname.endsWith('/index.html')||requestUrl.pathname===new URL(BASE).pathname;
- const isAppAsset=/\\.(js|css)$/.test(requestUrl.pathname);
+ const isAppAsset=/\.(js|css)$/.test(requestUrl.pathname);
  if(isPage||isAppAsset){
   e.respondWith(fetch(e.request,{cache:'no-store'}).then(response=>{
    if(response&&response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(e.request,copy));}
