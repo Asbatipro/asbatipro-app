@@ -181,51 +181,22 @@ async function setupTechnicalAssistant(){
  const form=document.querySelector('#techAssistantForm');if(!form||!db||!user)return;
  const box=document.querySelector('#techAssistantThread'),input=document.querySelector('#techAssistantInput'),send=document.querySelector('#techAssistantSend'),notice=document.querySelector('#techAssistantNotice');
  const history=[];let assistantBusy=false;
- const answerLocally=(raw)=>{
-  const q=raw.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
-  const video=/video|tuto|tutoriel|montre[- ]moi/.test(q);
-  let answer='';
-  if(/lavabo|vasque/.test(q)&&/hauteur|pose|installer|mettre/.test(q)){
-   answer="**Hauteur habituelle :** le dessus du lavabo/vasque se situe généralement autour de 85 cm du sol fini. On rencontre souvent une plage de  usar 80 à  estos  85 cm selon le modèle et les utilisateurs.\n\n**À vérifier avant la pose :** hauteur du meuble ou des pieds, hauteur réelle de la vasque, évacuation, alimentation EF/ECS, miroir et accessibilité. Mesure toujours depuis le sol fini et respecte la notice du fabricant.";
-   answer=answer.replace('usar ','').replace('estos ','');
-  } else if(/baignoire/.test(q)&&/outil|materiel|outillage|poser|installer|pose/.test(q)){
-   answer="**Outils et matériel pour poser une baignoire :**\n- Mètre, niveau à bulle, crayon et équerre.\n- Clés plates/à molette et tournevis.\n- Perceuse adaptée au support, forets et chevilles adaptées.\n- Pistolet à silicone sanitaire, cutter et spatule.\n- Siphon de baignoire, trop-plein, joints et raccords adaptés.\n\n**Méthode :** vérifier l'état du support, présenter et régler les pieds, contrôler le niveau selon la notice, raccorder siphon et trop-plein, faire un essai d'écoulement et contrôler l'étanchéité avant de fermer le tablier.";
-  } else if(/radiateur/.test(q)&&/purge|air|froid|chauffer/.test(q)){
-   answer="**Purge d'un radiateur :**\n1. Arrête la circulation si la procédure de l'installation le prévoit et laisse refroidir si nécessaire.\n2. Place un récipient sous la vis de purge.\n3. Ouvre doucement jusqu'à laisser sortir l'air, puis referme dès que l'eau coule régulièrement.\n4. Vérifie la pression de la chaudière et remets-la à la valeur indiquée par le fabricant/installateur.\n\nNe desserre jamais un raccord sous pression. Si la pression chute à nouveau ou si le radiateur reste froid, contrôle l'installation.";
-  } else if(/fuite|degat des eaux|inondation/.test(q)){
-   answer="**En cas de fuite :**\n1. Ferme immédiatement la vanne d'arrêt du circuit concerné ou l'arrivée générale.\n2. Éloigne les personnes de toute zone électrique mouillée ; ne touche pas un appareil électrique dans l'eau.\n3. Dépressurise uniquement si tu peux le faire sans risque.\n4. Repère l'origine, prends des photos et protège les biens.\n5. Répare avec des raccords et matériaux compatibles, puis remets en eau progressivement et contrôle l'étanchéité.\n\nSi la fuite touche le gaz, l'électricité ou une conduite encastrée importante, sécurise et fais intervenir un professionnel compétent.";
-  } else if(/vmc|ventilation|bouche extraction/.test(q)){
-   answer="**Contrôle VMC :** vérifie que les entrées d'air ne sont pas obstruées, nettoie les bouches selon leur notice, contrôle les conduits visibles et l'alimentation électrique du caisson. Vérifie le sens d'extraction avec une méthode adaptée et contrôle les débits avec un appareil de mesure lorsque le réglage doit être validé.\n\nNe modifie pas les réglages hygroréglables ou coupe-feu sans respecter la notice et les exigences du système.";
-  } else if(/multicouche|sertir|sertissage/.test(q)){
-   answer="**Raccord multicouche :** utilise un tube et des raccords du même système compatible, coupe bien d'équerre, calibre et ébavure selon la notice, enfonce le tube jusqu'à la butée et vérifie la profondeur. Utilise la mâchoire/profil de sertissage exigé par le fabricant du raccord. Fais un contrôle visuel et un essai de pression selon les prescriptions du chantier.\n\nNe mélange pas les profils ou marques sans compatibilité explicitement confirmée.";
-  } else if(/cuivre|brasure|soud/.test(q)){
-   answer="**Cuivre :** identifie d'abord le fluide, le diamètre et le type de raccord. Coupe d'équerre, ébavure, nettoie les surfaces et utilise le procédé et les consommables adaptés. Pour une brasure, protège les matériaux voisins contre la chaleur, ventile et garde un moyen d'extinction à proximité. Contrôle l'étanchéité après refroidissement. Pour une installation gaz, respecte les règles spécifiques et qualifications requises.";
-  } else if(/wc|toilette|geberit|bati[- ]support/.test(q)){
-   answer="**Pose WC :** vérifie la cote d'évacuation et l'axe, la hauteur finie, la compatibilité du bâti-support ou de la cuvette, l'alimentation et les fixations. Contrôle le niveau, l'étanchéité des raccords et réalise plusieurs chasses d'essai avant fermeture. Les hauteurs et entraxes dépendent du modèle : suis la notice fabricant et le plan du chantier.";
-  } else if(/chauffe[- ]eau|ballon eau chaude|ballon chaud/.test(q)){
-   answer="**Avant pose d'un chauffe-eau :** vérifie le volume, le support et sa capacité de charge, les raccordements EF/ECS, le groupe de sécurité, l'évacuation du groupe, les organes d'arrêt et les distances d'entretien. Respecte impérativement la notice fabricant et les règles électriques applicables. Ne mets jamais sous tension un appareil non rempli.";
-  } else {
-   return "Je peux t'aider sur la plomberie, le chauffage et la VMC, mais je n'ai pas assez d'informations pour donner une réponse technique fiable. Précise le matériel (marque/modèle), le diamètre, le type d'installation et ce que tu veux faire. Tu peux aussi joindre une photo à ton responsable pour vérifier le montage.";
-  }
-  if(video)answer+="\n\n🎥 Pour voir une démonstration : ouvre la recherche de vidéos ci-dessous.";
-  return answer;
- };
  form.onsubmit=async e=>{
   e.preventDefault();if(assistantBusy)return;const question=input.value.trim();if(!question)return;assistantBusy=true;
   history.push({role:'user',text:question});
-  box.insertAdjacentHTML('beforeend','<div class="tech-user-message">'+esc(question)+'</div><div class="tech-ai-message" id="techAssistantPending">Préparation de la réponse…</div>');
-  input.value='';send.disabled=true;box.scrollTop=box.scrollHeight;
-  await new Promise(resolve=>setTimeout(resolve,250));
-  const answer=answerLocally(question);
-  document.querySelector('#techAssistantPending')?.remove();
-  history.push({role:'assistant',text:answer});
-  let html=esc(answer).replace(/\\n/g,'<br>');
-  if(/video|tuto|tutoriel|montre[- ]moi/i.test(question)){
-   const url='https://www.youtube.com/results?search_query='+encodeURIComponent('tutoriel plomberie chauffage VMC '+question);
-   html+='<p><a href="'+esc(url)+'" target="_blank" rel="noopener">▶️ Voir des vidéos explicatives</a></p>';
-  }
-  box.insertAdjacentHTML('beforeend','<div class="tech-ai-message">'+html+'</div>');
-  notice.textContent='';send.disabled=false;assistantBusy=false;box.scrollTop=box.scrollHeight;
+  box.insertAdjacentHTML('beforeend','<div class="tech-user-message">'+esc(question)+'</div><div class="tech-ai-message" id="techAssistantPending">ChatGPT prépare la réponse…</div>');
+  input.value='';send.disabled=true;notice.textContent='';box.scrollTop=box.scrollHeight;
+  try{
+   const {data,error}=await db.functions.invoke('technical-assistant',{body:{message:question,history:history.slice(-10)}});
+   document.querySelector('#techAssistantPending')?.remove();
+   if(error||!data?.answer){notice.textContent=data?.error||error?.message||'Assistante indisponible. Réessaie.';history.pop();return;}
+   history.push({role:'assistant',text:data.answer});
+   let html=esc(data.answer).replace(/\n/g,'<br>');
+   if(data.video_search_url)html+='<p><a href="'+esc(data.video_search_url)+'" target="_blank" rel="noopener">▶️ Voir des vidéos explicatives</a></p>';
+   box.insertAdjacentHTML('beforeend','<div class="tech-ai-message">'+html+'</div>');box.scrollTop=box.scrollHeight;
+  }catch(err){
+   document.querySelector('#techAssistantPending')?.remove();notice.textContent='Erreur de connexion. Vérifie Internet puis réessaie.';history.pop();
+  }finally{send.disabled=false;assistantBusy=false;}
  };
 }
 async function setupMessaging(){
