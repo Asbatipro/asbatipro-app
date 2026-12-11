@@ -460,3 +460,5 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
  .notif-settings-copy b,.notif-settings-copy small{display:block!important;width:100%!important;max-width:none!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.45!important}
  .notif-enable{display:block!important;width:100%!important;max-width:none!important;min-height:44px}
 }
+
+.attendance-month-summary{margin:18px 0;padding:16px;border:1px solid #d9e5ed;border-radius:14px;background:#f8fbfd}.attendance-month-summary h3{margin:12px 0 8px;color:#123d62}.attendance-month-summary .attendance-totals{margin:10px 0 18px}.attendance-month-summary .attendance-totals>div{min-width:0}
