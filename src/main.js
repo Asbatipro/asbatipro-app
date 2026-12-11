@@ -611,31 +611,31 @@ async function admin(){
  document.querySelectorAll('.report-view').forEach(btn=>{btn.onclick=async event=>{
   event.preventDefault();event.stopPropagation();
   const id=btn.dataset.id,box=document.getElementById('reportDetail-'+id);
-  if(!box){alert('Détail du rapport introuvable.');return;}
+  if(!box){alert('Zone du rapport introuvable.');return;}
   if(box.dataset.loading==='1')return;
   if(box.dataset.loaded==='1'&&!box.hidden){box.hidden=true;box.style.display='none';return;}
   box.hidden=false;box.style.display='block';box.dataset.loading='1';box.innerHTML='<div class="report-detail-card"><p>Chargement du rapport…</p></div>';
   try{
-   const [{data:report,error:re},{data:tasks,error:te},{data:media,error:me}]=await Promise.all([
-    db.from('daily_reports').select('*').eq('id',id).single(),
-    db.from('report_tasks').select('*').eq('report_id',id),
-    db.from('report_photos').select('*').eq('report_id',id)
-   ]);
-   if(re)throw new Error('Rapport : '+re.message);if(te)throw new Error('Travaux : '+te.message);if(me)throw new Error('Pièces jointes : '+me.message);
-   let html='<div class="report-detail-card"><h3>Rapport du '+new Date(report.work_date+'T12:00:00').toLocaleDateString('fr-FR')+'</h3>';
-   html+='<p><b>Statut :</b> '+esc(report.status||'Envoyé')+'</p>';
-   if(report.building)html+='<p><b>Bâtiment :</b> '+esc(report.building)+'</p>';
-   if(report.unit_number)html+='<p><b>Logement :</b> '+esc(report.unit_number)+'</p>';
-   if(report.comment)html+='<p><b>Commentaire :</b><br>'+esc(report.comment).replace(/\n/g,'<br>')+'</p>';
-   if(report.details)html+='<p><b>Détails :</b><br>'+esc(report.details).replace(/\n/g,'<br>')+'</p>';
-   html+='<h4>Travaux réalisés</h4>'+(tasks?.length?'<ul>'+tasks.map(t=>'<li>'+esc(t.task_name||'Tâche')+(t.quantity!=null?' — '+esc(String(t.quantity))+' '+esc(t.unit||''):'')+'</li>').join('')+'</ul>':'<p>Aucune tâche détaillée dans ce rapport.</p>');
+   const {data,error}=await db.rpc('get_daily_report_detail',{p_report_id:id});
+   if(error)throw error;
+   if(!data||!data.report)throw new Error('Le rapport est introuvable ou inaccessible.');
+   const r=data.report,tasks=data.tasks||[],media=data.media||[];
+   let html='<div class="report-detail-card"><h3>Rapport du '+new Date(r.work_date+'T12:00:00').toLocaleDateString('fr-FR')+'</h3>';
+   html+='<p><b>Salarié :</b> '+esc(r.employee_name||'')+'</p><p><b>Chantier :</b> '+esc(r.site_name||'Non précisé')+'</p>';
+   if(r.building)html+='<p><b>Bâtiment :</b> '+esc(r.building)+'</p>';
+   if(r.unit_number)html+='<p><b>Logement :</b> '+esc(r.unit_number)+'</p>';
+   html+='<p><b>Présence :</b> '+esc(r.status||'Envoyé')+'</p>';
+   if(r.comment)html+='<p><b>Commentaire :</b><br>'+esc(r.comment).replace(/\n/g,'<br>')+'</p>';
+   if(r.details)html+='<p><b>Détails :</b><br>'+esc(r.details).replace(/\n/g,'<br>')+'</p>';
+   html+='<h4>Travaux réalisés</h4>'+(tasks.length?'<ul>'+tasks.map(x=>'<li>'+esc(x.task_name||'Tâche')+(x.quantity!=null?' — '+esc(String(x.quantity))+' '+esc(x.unit||''):'')+'</li>').join('')+'</ul>':'<p>Aucune tâche détaillée dans ce rapport.</p>');
    html+='<h4>Photos et vidéos</h4>';
-   if(media?.length){for(const m of media){let url=null;for(const bucket of ['chantier-photos','report-photos','daily-reports']){const {data,error}=await db.storage.from(bucket).createSignedUrl(m.storage_path,3600);if(!error&&data?.signedUrl){url=data.signedUrl;break;}}if(url)html+=m.media_type==='video'?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ '+esc(m.file_name||'Vidéo')+'</a></p>':'<a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" src="'+url+'" alt="'+esc(m.file_name||'Photo')+'"></a>';else html+='<p>Fichier inaccessible : '+esc(m.file_name||'Pièce jointe')+'</p>';}}
+   if(media.length){for(const m of media){let url=null;for(const bucket of ['chantier-photos','report-photos','daily-reports']){const signed=await db.storage.from(bucket).createSignedUrl(m.storage_path,3600);if(!signed.error&&signed.data?.signedUrl){url=signed.data.signedUrl;break;}}if(url)html+=m.media_type==='video'?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ '+esc(m.file_name||'Voir la vidéo')+'</a></p>':'<a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" src="'+url+'" alt="'+esc(m.file_name||'Photo')+'"></a>';else html+='<p>Pièce jointe inaccessible : '+esc(m.file_name||'fichier')+'</p>';}}
    else html+='<p>Aucune photo ou vidéo jointe.</p>';
-   box.innerHTML=html+'</div>';box.dataset.loaded='1';
-  }catch(err){box.innerHTML='<div class="report-detail-card"><h3>Erreur de lecture du rapport</h3><p>'+esc(err.message||'Erreur inconnue')+'</p><button type="button" class="secondary" onclick="this.closest(\'.report-detail\').querySelector(\'.report-view\')?.click()">Réessayer</button></div>';console.error('Lecture rapport AS BatiPro',err);}
+   html+='</div>';box.innerHTML=html;box.dataset.loaded='1';
+  }catch(err){box.innerHTML='<div class="report-detail-card"><h3>Erreur de lecture</h3><p>'+esc(err.message||'Erreur inconnue')+'</p><button type="button" class="secondary" data-report-retry="'+id+'">Réessayer</button></div>';console.error('Lecture rapport AS BatiPro',err);}
   finally{box.dataset.loading='0';}
  };});
+ document.querySelectorAll('[data-report-retry]').forEach(b=>b.onclick=()=>{const btn=document.querySelector('.report-view[data-id="'+b.dataset.reportRetry+'"]');if(btn){const box=document.getElementById('reportDetail-'+b.dataset.reportRetry);if(box){box.dataset.loaded='';box.hidden=true;}btn.click();}});
 
  document.querySelector('#adminTimeEntryForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),out=document.querySelector('#adminTimeNotice');out.textContent='Enregistrement…';const date=String(f.get('work_date')),start=String(f.get('clock_in')),end=String(f.get('clock_out')||'');const clockIn=new Date(date+'T'+start+':00').toISOString();const clockOut=end?new Date(date+'T'+end+':00').toISOString():null;if(clockOut&&new Date(clockOut)<=new Date(clockIn)){out.textContent='L’heure de fin doit être après l’heure de début.';return;}const {error}=await db.from('time_entries').insert({employee_id:f.get('employee_id'),site_id:f.get('site_id'),clock_in:clockIn,clock_out:clockOut,break_minutes:Number(f.get('break_minutes')||0),status:clockOut?'À valider':'À valider'});if(error){out.textContent='Erreur : '+error.message;out.className='notice error';return;}out.textContent='Pointage enregistré.';out.className='notice';admin();});
  document.querySelectorAll('.att-worker').forEach(b=>b.onclick=()=>{attendanceEmployeeId=b.dataset.employee;admin();});document.querySelector('#attPrev')?.addEventListener('click',()=>{attendanceMonth=new Date(attendanceMonth.getFullYear(),attendanceMonth.getMonth()-1,1);admin();});document.querySelector('#attNext')?.addEventListener('click',()=>{attendanceMonth=new Date(attendanceMonth.getFullYear(),attendanceMonth.getMonth()+1,1);admin();});document.querySelectorAll('.att-day').forEach(b=>b.onclick=()=>{attendanceSelectedDate=b.dataset.date;admin();});document.querySelector('#attForm')?.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),date=String(f.get('work_date')),status=String(f.get('status')||''),out=document.querySelector('#attNotice');if(!status){const {error}=await db.from('attendance').delete().eq('employee_id',attendanceEmployeeId).eq('work_date',date);if(error){out.textContent=error.message;return;}}else{const {error}=await db.from('attendance').upsert({employee_id:attendanceEmployeeId,work_date:date,status,absence_reason:f.get('absence_reason')||null,site_id:f.get('site_id')||null},{onConflict:'employee_id,work_date'});if(error){out.textContent=error.message;return;}}attendanceSelectedDate=date;admin();});
