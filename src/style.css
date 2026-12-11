@@ -309,3 +309,10 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .install-help h1{font-size:20px;margin:0 0 10px;color:#123c67}
 .install-help p{line-height:1.55;margin:8px 0;color:#31536d}
 @media(max-width:620px){.install-app{font-size:12px!important;padding:8px 9px!important;min-height:38px}.install-help h1{font-size:18px}}
+
+
+/* Menu d'actions sur les groupes de discussion */
+.chat-contact-wrap{display:flex;align-items:stretch;border-bottom:1px solid #edf1f4;background:#fff}
+.chat-contact-wrap .chat-contact{flex:1;border:0;min-width:0}
+.chat-contact-menu{width:42px;border:0;background:transparent;color:#486276;font-size:25px;cursor:pointer}
+.chat-contact-menu:active,.chat-contact-menu:hover{background:#e8f4fb;color:#0876bd}
