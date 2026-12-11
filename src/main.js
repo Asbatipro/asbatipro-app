@@ -211,19 +211,35 @@ async function setupMessaging(){
  buildContacts();
  const fmtTime=v=>new Date(v).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
  const fmtDay=v=>new Date(v).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+ let selectedGroupIds=new Set(),pressTimer=null,longPressFired=false;
+ function renderGroupSelectionBar(){
+  let bar=contactsBox.querySelector('#chatSelectionBar');
+  if(!selectedGroupIds.size){bar?.remove();return;}
+  if(!bar){bar=document.createElement('div');bar.id='chatSelectionBar';bar.className='chat-selection-bar';contactsBox.prepend(bar);}
+  bar.innerHTML='<b>'+selectedGroupIds.size+' sélectionné(s)</b><span class="chat-selection-actions"><button type="button" data-bulk-archive title="Archiver">📥</button>'+(isAdmin?'<button type="button" data-bulk-delete title="Supprimer">🗑️</button>':'')+'<button type="button" data-bulk-cancel title="Annuler">✕</button></span>';
+  bar.querySelector('[data-bulk-cancel]').onclick=()=>{selectedGroupIds.clear();loadContacts();};
+  bar.querySelector('[data-bulk-archive]').onclick=async()=>{
+   if(!confirm('Archiver '+selectedGroupIds.size+' groupe(s) ?'))return;
+   for(const id of [...selectedGroupIds]){const {error}=await db.from('message_group_members').update({archived_at:new Date().toISOString()}).eq('group_id',id).eq('user_id',user.id);if(error){noticeBox.textContent='Archivage impossible : '+error.message;return;}}
+   selectedGroupIds.clear();if(!groups.some(g=>g.id===messagingSelected))messagingSelected=null;
+   await refreshGroups();buildContacts();await loadContacts();await loadThread();noticeBox.textContent='Groupes archivés.';
+  };
+  bar.querySelector('[data-bulk-delete]')?.addEventListener('click',async()=>{
+   if(!confirm('Supprimer définitivement '+selectedGroupIds.size+' groupe(s) et tous leurs messages ?'))return;
+   for(const id of [...selectedGroupIds]){const {error}=await db.from('message_groups').delete().eq('id',id);if(error){noticeBox.textContent='Suppression impossible : '+error.message;return;}}
+   selectedGroupIds.clear();messagingSelected=null;await refreshGroups();buildContacts();await loadContacts();await loadThread();noticeBox.textContent='Groupes supprimés.';
+  });
+ }
  async function loadContacts(){
   if(!contactsBox)return;
-  contactsBox.innerHTML=messagingContacts.length?messagingContacts.map(c=>'<div class="chat-contact-wrap"><button type="button" class="chat-contact '+(messagingSelected===c.id?'selected':'')+'" data-kind="'+c.kind+'" data-contact="'+c.id+'"><span class="chat-avatar">'+(c.kind==='group'?'👥':esc((c.name||'S').trim().slice(0,1).toUpperCase()))+'</span><span class="chat-contact-copy"><b>'+esc(c.name)+'</b><small>'+(c.kind==='group'?'Groupe':'Conversation privée')+'</small></span></button>'+(c.kind==='group'&&isAdmin?'<button type="button" class="chat-contact-menu" data-group-menu="'+c.id+'">🗑 Supprimer</button>':'')+'</div>').join(''):'<p class="muted">Aucune conversation pour le moment.</p>';
-  contactsBox.querySelectorAll('[data-contact]').forEach(b=>b.onclick=()=>{messagingSelected=b.dataset.contact;loadContacts();loadThread();});
-  contactsBox.querySelectorAll('[data-group-menu]').forEach(b=>b.onclick=async()=>{
-   const group=groups.find(g=>g.id===b.dataset.groupMenu);if(!group||!isAdmin)return;
-   if(!confirm('Supprimer définitivement le groupe « '+group.name+' » et tous ses messages ?'))return;
-   b.disabled=true;b.textContent='Suppression…';
-   const {error}=await db.from('message_groups').delete().eq('id',group.id);
-   if(error){noticeBox.textContent='Suppression impossible : '+error.message;b.disabled=false;b.textContent='🗑 Supprimer';return;}
-   if(messagingSelected===group.id)messagingSelected=null;
-   await refreshGroups();buildContacts();await loadContacts();await loadThread();
-   noticeBox.textContent='Groupe supprimé.';
+  contactsBox.innerHTML=(selectedGroupIds.size?'<div id="chatSelectionBar" class="chat-selection-bar"></div>':'')+(messagingContacts.length?messagingContacts.map(c=>'<div class="chat-contact-wrap '+(selectedGroupIds.has(c.id)?'group-selected':'')+'"><button type="button" class="chat-contact '+(messagingSelected===c.id?'selected':'')+'" data-kind="'+c.kind+'" data-contact="'+c.id+'"><span class="chat-avatar">'+(c.kind==='group'?'👥':esc((c.name||'S').trim().slice(0,1).toUpperCase()))+'</span><span class="chat-contact-copy"><b>'+esc(c.name)+'</b><small>'+(c.kind==='group'?'Groupe':'Conversation privée')+'</small></span>'+(selectedGroupIds.has(c.id)?'<span class="chat-check">✓</span>':'')+'</button></div>').join(''):'<p class="muted">Aucune conversation pour le moment.</p>');
+  renderGroupSelectionBar();
+  contactsBox.querySelectorAll('[data-contact]').forEach(btn=>{
+   const id=btn.dataset.contact,kind=btn.dataset.kind;
+   const cancelPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
+   btn.addEventListener('pointerdown',()=>{longPressFired=false;if(kind!=='group'||!isAdmin)return;pressTimer=setTimeout(()=>{longPressFired=true;selectedGroupIds.add(id);loadContacts();},550);});
+   ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,cancelPress));
+   btn.onclick=()=>{if(longPressFired){longPressFired=false;return;}if(selectedGroupIds.size&&kind==='group'){selectedGroupIds.has(id)?selectedGroupIds.delete(id):selectedGroupIds.add(id);loadContacts();return;}if(selectedGroupIds.size){selectedGroupIds.clear();loadContacts();}messagingSelected=id;loadContacts();loadThread();};
   });
  }
  async function loadThread(){
