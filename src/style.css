@@ -301,3 +301,11 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .chat-member-choice{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px;margin:0!important;font-weight:500!important}
 .chat-member-choice input{width:18px;height:18px}
 .chat-sender{display:block;margin-bottom:4px;color:#0876bd;font-size:12px}
+
+
+/* Installation simple pour les salariés */
+.install-app{display:inline-flex!important;align-items:center;gap:6px;min-height:42px;padding:9px 13px!important;border-radius:12px!important;font-weight:800!important;background:#0876bd!important;color:#fff!important;border:1px solid #0876bd!important;white-space:nowrap}
+.install-help{border-left:5px solid #0876bd;background:#f0f8fd}
+.install-help h1{font-size:20px;margin:0 0 10px;color:#123c67}
+.install-help p{line-height:1.55;margin:8px 0;color:#31536d}
+@media(max-width:620px){.install-app{font-size:12px!important;padding:8px 9px!important;min-height:38px}.install-help h1{font-size:18px}}
