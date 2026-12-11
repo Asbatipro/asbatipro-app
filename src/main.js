@@ -302,21 +302,28 @@ async function history(){
  box.innerHTML=data?.length?data.map(r=>`<article class="report-row"><div><b>${r.work_date} · ${esc(r.sites?.name||'')}</b><small>${esc([r.building&&'Bâtiment '+r.building,r.unit_number&&'Logement '+r.unit_number].filter(Boolean).join(' · '))}</small><small>${esc(r.comment||'')}</small></div><span>${r.edit_until&&new Date(r.edit_until)>new Date()?'Modifiable jusqu’à '+new Date(r.edit_until).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Verrouillé'}</span></article>`).join(''):'Aucun compte-rendu pour le moment.';
 }
 async function send(e){
- e.preventDefault();const form=e.currentTarget;const f=new FormData(form),site=f.get('site'),date=f.get('date');
+ e.preventDefault();const form=e.currentTarget;const f=new FormData(form),site=f.get('site'),date=f.get('date'),picker=form.querySelector('#mediaFiles'),files=Array.from(picker?.files||[]);
  if(!site){notice(tr('selectSite'),true);return;}
- const submit=e.currentTarget.querySelector('button[type="submit"],button:not([type])');if(submit)submit.disabled=true;
+ const allowed=/^(image\/(jpeg|png|webp|heic|heif)|video\/(mp4|quicktime|webm|3gpp))$/i;
+ for(const file of files){if(!allowed.test(file.type)){notice('Format non accepté : '+file.name+'. Utilise une photo JPG/PNG/WEBP ou une vidéo MP4/MOV/WEBM.',true);return;}if(file.size>50*1024*1024){notice('Fichier trop volumineux : '+file.name+'. Limite : 50 Mo par fichier.',true);return;}}
+ const submit=form.querySelector('button[type="submit"],button:not([type])');if(submit){submit.disabled=true;submit.textContent='Envoi du rapport…';}
+ const uploaded=[];
  try{
+  notice('Enregistrement du rapport…');
   const a=await db.from('attendance').upsert({employee_id:user.id,site_id:site,work_date:date,status:f.get('attendance')},{onConflict:'employee_id,work_date'}).select().single();if(a.error)throw a.error;
   const r=await db.from('daily_reports').insert({employee_id:user.id,site_id:site,attendance_id:a.data.id,work_date:date,building:f.get('building')||null,unit_number:f.get('unit_number')||null,comment:f.get('comment')||null}).select().single();if(r.error)throw r.error;
   const tasks=TASKS.map((n,i)=>f.get('t'+i)?{report_id:r.data.id,task_name:n,quantity:Number(f.get('q'+i)||0),unit:f.get('u'+i)}:null).filter(Boolean);
   if(tasks.length){const x=await db.from('report_tasks').insert(tasks);if(x.error)throw x.error;}
-  for(const file of document.querySelector('#mediaFiles').files){
+  for(let i=0;i<files.length;i++){
+   const file=files[i];notice('Envoi des fichiers : '+(i+1)+'/'+files.length+'…');
    const path=user.id+'/'+r.data.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^\w.-]/g,'_');
-   const up=await db.storage.from('chantier-photos').upload(path,file);if(up.error)throw up.error;
+   const up=await db.storage.from('chantier-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+   uploaded.push(path);
    const media=await db.from('report_photos').insert({report_id:r.data.id,employee_id:user.id,storage_path:path,file_name:file.name,media_type:file.type.startsWith('video/')?'video':'photo'});if(media.error)throw media.error;
   }
-  const {data:adminProfiles}=await db.from('profiles').select('id').eq('role','admin').eq('active',true);for(const adminProfile of (adminProfiles||[])){await sendPushNotification('daily_report',r.data.id,adminProfile.id,'Nouveau rapport de chantier','Un salarié vient d’envoyer son rapport journalier.','./?open=reports');}form.reset();notice('Compte-rendu envoyé. Tu peux le modifier pendant 3 heures.');await history();
- }catch(x){notice('Erreur : '+x.message,true);}finally{if(submit)submit.disabled=false;}
+  const {data:adminProfiles}=await db.from('profiles').select('id').eq('role','admin').eq('active',true);for(const adminProfile of (adminProfiles||[])){await sendPushNotification('daily_report',r.data.id,adminProfile.id,'Nouveau rapport de chantier','Un salarié vient d’envoyer son rapport journalier.','./?open=reports');}
+  form.reset();notice('Rapport envoyé avec succès'+(files.length?' avec '+files.length+' photo(s)/vidéo(s).':'.'));await history();
+ }catch(x){notice('Erreur pendant l’envoi : '+(x.message||'problème inconnu')+'. Le rapport peut être incomplet : contacte le patron avant de le renvoyer.',true);console.error('Envoi rapport AS BatiPro',x);}finally{if(submit){submit.disabled=false;submit.textContent=tr('send');}}
 }
 async function loadClock(){
  const box=document.querySelector('#clockPanel');if(!box)return;
