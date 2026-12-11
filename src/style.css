@@ -427,3 +427,11 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .report-detail-card p{line-height:1.55;overflow-wrap:anywhere}
 .report-view[aria-expanded="true"]{background:#e8f4fa;color:#123d62}
 #enablePush{width:100%;min-height:48px;margin:8px 0;border:2px solid #1598c8;font-weight:800}
+
+.report-detail{display:block;width:100%;margin:12px 0;padding:12px;border:1px solid #c8dce8;border-radius:12px;background:#f7fbfe;overflow-wrap:anywhere}
+.report-detail[hidden]{display:none!important}
+.report-detail-card{display:block;padding:14px;border:1px solid #cfe0ea;border-radius:12px;background:#fff}
+.report-detail-card h3{margin:0 0 12px;color:#123d62}
+.report-detail-card h4{margin:16px 0 7px;color:#17648d}
+.report-detail-card p{line-height:1.55;overflow-wrap:anywhere}
+.report-view{position:relative;z-index:1;cursor:pointer;touch-action:manipulation}
