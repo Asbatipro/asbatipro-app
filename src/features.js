@@ -201,9 +201,10 @@ export function mountFeaturePanels({main,db,user,profile,sites=[],reloadClock}){
   }
   async function printReport(){
     const id=q('[data-pdf-report]')?.value;if(!id)return;
-    const [r,t,m]=await Promise.all([db.from('daily_reports').select('*,profiles(full_name),sites(name)').eq('id',id).single(),db.from('report_tasks').select('*').eq('report_id',id),db.from('report_photos').select('file_name,phase').eq('report_id',id)]);
-    if(r.error){alert(r.error.message);return;}
     const w=window.open('','_blank');if(!w){alert('Autorise les fenêtres pop-up pour préparer le PDF.');return;}
+    w.document.write('<p style="font:16px Arial;padding:24px">Préparation du rapport AS BatiPro…</p>');
+    const [r,t,m]=await Promise.all([db.from('daily_reports').select('*,profiles(full_name),sites(name)').eq('id',id).single(),db.from('report_tasks').select('*').eq('report_id',id),db.from('report_photos').select('file_name,phase').eq('report_id',id)]);
+    if(r.error){w.close();alert(r.error.message);return;}
     w.document.write('<html><head><title>Rapport AS BatiPro</title><style>body{font:14px Arial;padding:28px;color:#172033}h1{color:#1454a0}li{margin:6px 0}.meta{color:#475569}</style></head><body><h1>AS BatiPro — Rapport de chantier</h1><p class="meta">'+esc(r.data.work_date)+' · '+esc(r.data.profiles?.full_name||'')+' · '+esc(r.data.sites?.name||'')+'</p><h2>Travaux réalisés</h2><ul>'+(t.data||[]).map(x=>'<li>'+esc(x.task_name)+' — '+esc(x.quantity)+' '+esc(x.unit)+'</li>').join('')+'</ul><h2>Commentaire</h2><p>'+esc(r.data.comment||r.data.details||'')+'</p><h2>Pièces jointes</h2><ul>'+(m.data||[]).map(x=>'<li>'+esc(x.phase||'pendant')+' — '+esc(x.file_name)+'</li>').join('')+'</ul><script>window.onload=()=>window.print();<\/script></body></html>');
     w.document.close();
   }
