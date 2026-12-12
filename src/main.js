@@ -400,7 +400,26 @@ function setupAppNavigation(){
  const panels=[...main.querySelectorAll(':scope > section')];if(!panels.length)return;
  const welcome=panels.find(p=>p.classList.contains('welcome'));
  const stats=panels.find(p=>p.classList.contains('stats'));
- const pages=panels.filter(p=>p!==welcome&&p!==stats);
+ let pages=panels.filter(p=>p!==welcome&&p!==stats);
+ if(profile?.role!=='admin'){
+  const cardOrder=[
+   p=>/calendrier de présence/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/compte rendu journalier/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/mes tâches/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/messages avec le patron/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/mon planning/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/photos du chantier/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/mode chantier sans internet/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/ma journée/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/déclarer un problème/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/demande de fournitures/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/outils/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/plans du chantier/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/mes documents/i.test(p.querySelector('h1,h2,h3')?.textContent||'')
+  ];
+  const rank=p=>{const i=cardOrder.findIndex(test=>test(p));return i<0?999:i;};
+  pages=pages.map((panel,index)=>({panel,index})).sort((a,b)=>rank(a.panel)-rank(b.panel)||a.index-b.index).map(x=>x.panel);
+ }
  const iconFor=label=>{const t=label.toLowerCase();if(t.includes('rapport'))return '📝';if(t.includes('pointage')||t.includes('heure'))return '⏱️';if(t.includes('rendez')||t.includes('planning'))return '📅';if(t.includes('chantier')||t.includes('plan'))return '🏗️';if(t.includes('salari')||t.includes('équipe')||t.includes('affectation'))return '👷';if(t.includes('fourniture')||t.includes('achat'))return '🛒';if(t.includes('notification'))return '🔔';if(t.includes('salaire')||t.includes('rémun'))return '💶';if(t.includes('document'))return '📁';if(t.includes('client'))return '🤝';if(t.includes('dépense'))return '💳';return '📋';};
  const pageItems=pages.map((p,i)=>{if(!p.id)p.id='as-section-'+i;const h=p.querySelector('h1,h2,h3');const label=(h?.textContent||'Rubrique').trim();return {id:p.id,label,icon:iconFor(label),panel:p};});
  const dashboard=document.createElement('section');dashboard.className='quick-dashboard';dashboard.id='asHomeDashboard';
