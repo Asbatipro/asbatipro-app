@@ -1,4 +1,4 @@
-const CACHE='asbatipro-shell-v43';
+const CACHE='asbatipro-shell-v44';
 const BASE=self.registration.scope;
 const ASSETS=[BASE,BASE+'index.html',BASE+'manifest.webmanifest',BASE+'asbatipro-icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
