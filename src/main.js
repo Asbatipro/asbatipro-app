@@ -282,7 +282,7 @@ function reportFormHtml(){
  <fieldset><legend>${tr('attendance')}</legend><div class="choices">${['present','absent','late','leave','justified'].map((k,i)=>`<label class="choice"><input type="radio" name="attendance" value="${['Présent','Absent','En retard','Congé','Absence justifiée'][i]}" ${i===0?'checked':''}>${tr(k)}</label>`).join('')}</div></fieldset>
  <div class="inline-form"><label>Minutes de retard<input name="delay_minutes" type="number" min="0" max="1440" value="0"></label><label>Motif du retard<input name="delay_reason" maxlength="300" placeholder="Facultatif"></label></div>
  <h3>${tr('work')}</h3>${TASK_GROUPS.map(group=>`<section class="task-category"><h4>${group.title}</h4><div class="task-list">${group.items.map(t=>{const i=TASKS.indexOf(t);return `<div class="task"><label><input type="checkbox" name="t${i}"> ${t}</label><input name="q${i}" type="number" min="0" step=".01" placeholder="${tr('quantity')}"><select name="u${i}">${tr('units').map(u=>`<option>${u}</option>`).join('')}</select></div>`;}).join('')}</div></section>`).join('')}
- <div class="inline-form"><label>Étape des photos<select name="photo_phase"><option value="avant">Avant travaux</option><option value="pendant" selected>Pendant travaux</option><option value="apres">Après travaux</option></select></label><label>Photos et vidéos du logement<input id="mediaFiles" type="file" accept="image/*,video/*" multiple></label></div>
+ <div class="inline-form"><label>Photos AVANT<input id="mediaFilesBefore" type="file" accept="image/*,video/*" multiple></label><label>Photos PENDANT<input id="mediaFilesDuring" type="file" accept="image/*,video/*" multiple></label><label>Photos APRÈS<input id="mediaFilesAfter" type="file" accept="image/*,video/*" multiple></label></div>
  <label>${tr('comment')}<textarea name="comment" placeholder="Ex. Aujourd'hui, j'ai posé la douche, le lavabo et les toilettes."></textarea></label>
  <button class="primary">${tr('send')}</button><div id="notice"></div></form></section>`;
 }
@@ -346,14 +346,13 @@ async function history(){
  box.innerHTML=data?.length?data.map(r=>`<article class="report-row"><div><b>${r.work_date} · ${esc(r.sites?.name||'')}</b><small>${esc([r.building&&'Bâtiment '+r.building,r.unit_number&&'Logement '+r.unit_number].filter(Boolean).join(' · '))}</small><small>${esc(r.comment||'')}</small></div><span>${r.edit_until&&new Date(r.edit_until)>new Date()?'Modifiable jusqu’à '+new Date(r.edit_until).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Verrouillé'}</span></article>`).join(''):'Aucun compte-rendu pour le moment.';
 }
 async function send(e){
- e.preventDefault();const form=e.currentTarget;const f=new FormData(form),site=f.get('site'),date=f.get('date'),picker=form.querySelector('#mediaFiles'),files=Array.from(picker?.files||[]);
+ e.preventDefault();const form=e.currentTarget;const f=new FormData(form),site=f.get('site'),date=f.get('date'),files=[...Array.from(form.querySelector('#mediaFilesBefore')?.files||[]).map(file=>({file,phase:'avant'})),...Array.from(form.querySelector('#mediaFilesDuring')?.files||[]).map(file=>({file,phase:'pendant'})),...Array.from(form.querySelector('#mediaFilesAfter')?.files||[]).map(file=>({file,phase:'apres'}))];
  if(!site){notice(tr('selectSite'),true);return;}
  const allowed=/^(image\/(jpeg|png|webp|heic|heif)|video\/(mp4|quicktime|webm|3gpp))$/i;
- for(const file of files){if(!allowed.test(file.type)){notice('Format non accepté : '+file.name+'. Utilise une photo JPG/PNG/WEBP ou une vidéo MP4/MOV/WEBM.',true);return;}if(file.size>50*1024*1024){notice('Fichier trop volumineux : '+file.name+'. Limite : 50 Mo par fichier.',true);return;}}
+ for(const item of files){const file=item.file;if(!allowed.test(file.type)){notice('Format non accepté : '+file.name+'. Utilise une photo JPG/PNG/WEBP ou une vidéo MP4/MOV/WEBM.',true);return;}if(file.size>50*1024*1024){notice('Fichier trop volumineux : '+file.name+'. Limite : 50 Mo par fichier.',true);return;}}
  const selectedTasks=TASKS.map((n,i)=>f.get('t'+i)?{task_name:n,quantity:Number(f.get('q'+i)||0),unit:f.get('u'+i)}:null).filter(Boolean);
- const phase=String(f.get('photo_phase')||'pendant');
  if(!navigator.onLine&&window.ASBatiProOffline){
-  try{await window.ASBatiProOffline.queueReport({site,date,attendance:f.get('attendance'),building:f.get('building')||null,unit_number:f.get('unit_number')||null,comment:f.get('comment')||null,delay_minutes:f.get('attendance')==='En retard'?Number(f.get('delay_minutes')||0):0,delay_reason:f.get('attendance')==='En retard'?(f.get('delay_reason')||null):null,tasks:selectedTasks.map(t=>({...t,offline_client_id:crypto.randomUUID()})),files:files.map(file=>({file,phase,offline_client_id:crypto.randomUUID()}))});form.reset();notice('Pas de réseau : rapport enregistré sur ce téléphone. Il sera envoyé automatiquement au retour d’Internet.');return;}catch(queueError){notice('Impossible de conserver le rapport hors connexion : '+(queueError.message||'erreur de stockage'),true);return;}
+  try{await window.ASBatiProOffline.queueReport({site,date,attendance:f.get('attendance'),building:f.get('building')||null,unit_number:f.get('unit_number')||null,comment:f.get('comment')||null,delay_minutes:f.get('attendance')==='En retard'?Number(f.get('delay_minutes')||0):0,delay_reason:f.get('attendance')==='En retard'?(f.get('delay_reason')||null):null,tasks:selectedTasks.map(t=>({...t,offline_client_id:crypto.randomUUID()})),files:files.map(item=>({file:item.file,phase:item.phase,offline_client_id:crypto.randomUUID()}))});form.reset();notice('Pas de réseau : rapport enregistré sur ce téléphone. Il sera envoyé automatiquement au retour d’Internet.');return;}catch(queueError){notice('Impossible de conserver le rapport hors connexion : '+(queueError.message||'erreur de stockage'),true);return;}
  }
  const submit=form.querySelector('button[type="submit"],button:not([type])');if(submit){submit.disabled=true;submit.textContent='Envoi du rapport…';}
  const uploaded=[];
@@ -364,7 +363,7 @@ async function send(e){
   const tasks=selectedTasks.map(t=>({...t,report_id:r.data.id}));
   if(tasks.length){const x=await db.from('report_tasks').insert(tasks);if(x.error)throw x.error;}
   for(let i=0;i<files.length;i++){
-   const file=files[i];notice('Envoi des fichiers : '+(i+1)+'/'+files.length+'…');
+   const {file,phase}=files[i];notice('Envoi des fichiers : '+(i+1)+'/'+files.length+'…');
    const path=user.id+'/'+r.data.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^\w.-]/g,'_');
    const up=await db.storage.from('chantier-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
    uploaded.push(path);
