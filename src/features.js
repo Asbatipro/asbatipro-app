@@ -2,11 +2,12 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&
 const today = () => new Date().toLocaleDateString('en-CA');
 const money = v => Number(v || 0).toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 const idb = () => new Promise((resolve,reject) => {
-  const req = indexedDB.open('asbatipro-offline-v1',1);
+  const req = indexedDB.open('asbatipro-offline-v1',2);
   req.onupgradeneeded = () => {
     const db = req.result;
     if(!db.objectStoreNames.contains('reports')) db.createObjectStore('reports',{keyPath:'id'});
     if(!db.objectStoreNames.contains('clock')) db.createObjectStore('clock',{keyPath:'id'});
+    if(!db.objectStoreNames.contains('plans')) db.createObjectStore('plans',{keyPath:'id'});
   };
   req.onsuccess = () => resolve(req.result);
   req.onerror = () => reject(req.error);
@@ -30,6 +31,8 @@ async function updatePendingCounter(){try{const n=(await getItems('reports')).le
 const openClockKey='asbatipro_open_clock';
 function getOpenClock(){try{return JSON.parse(localStorage.getItem(openClockKey)||'null');}catch{return null;}}
 function setOpenClock(value){if(value)localStorage.setItem(openClockKey,JSON.stringify(value));else localStorage.removeItem(openClockKey);}
+async function cachePlan(siteId,doc,blob){await storeItem('plans',{id:doc.id,site_id:siteId,file_name:doc.file_name,category:doc.category,blob,cached_at:new Date().toISOString()});}
+async function getPlans(siteId){return (await getItems('plans')).filter(x=>x.site_id===siteId);}
 async function queueReport(payload) {
   const id=crypto.randomUUID();
   await storeItem('reports',{id,created_at:new Date().toISOString(),payload});
@@ -111,7 +114,7 @@ function calculatorHtml(){
 }
 export function mountFeaturePanels({main,db,user,profile,sites=[],reloadClock}){
   if(!main||!db||!user||main.querySelector('#asbatipro-extra-features'))return;
-  window.ASBatiProOffline={queueReport,getItems,getOpenClock,setOpenClock,queueClockIn,queueClockOut};
+  window.ASBatiProOffline={queueReport,getItems,getOpenClock,setOpenClock,queueClockIn,queueClockOut,cachePlan,getPlans};
   const featureStyle=document.createElement('style');featureStyle.textContent='.feature-block{border-top:1px solid var(--border,#dbe2ea);padding-top:18px;margin-top:22px}.feature-block h3{margin:0 0 12px}.feature-block .report-row{margin:8px 0}.feature-block textarea{min-height:72px}.feature-block [data-issue-reply]{display:block;width:100%;margin:8px 0}.feature-block [data-issue-status]{margin:8px 0}.feature-block output{display:block;margin-top:10px;font-weight:700}.feature-block small.muted{display:block;margin-top:8px}';main.append(featureStyle);
   window.ASBatiProReloadClock=reloadClock;
   const admin=profile?.role==='admin';
