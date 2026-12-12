@@ -563,10 +563,24 @@ async function setupMessaging(){
 }
 async function loadSitePlans(siteId){
  const box=document.querySelector('#sitePlans');if(!box)return;if(!siteId){box.textContent='Choisis un chantier.';return;}
+ const cachedPlans=async()=>window.ASBatiProOffline?.getPlans?await window.ASBatiProOffline.getPlans(siteId):[];
+ const showCached=async rows=>{box.innerHTML='';for(const d of rows){const row=document.createElement('div');row.className='report-row';row.innerHTML='<b>'+esc(d.file_name)+'</b><span>'+esc(d.category||'Plan')+' · Conservé sur ce téléphone</span>';const a=document.createElement('a');a.href=URL.createObjectURL(d.blob);a.target='_blank';a.rel='noopener';a.textContent='Ouvrir hors connexion';row.append(a);box.append(row);}};
+ if(!navigator.onLine){const cached=await cachedPlans();if(cached.length)await showCached(cached);else box.textContent='Aucun plan enregistré hors connexion. Connecte-toi une fois à Internet et ouvre les plans du chantier pour les conserver sur ce téléphone.';return;}
  const {data,error}=await db.from('site_documents').select('*').eq('site_id',siteId).order('created_at',{ascending:false});
- if(error){box.textContent=error.message;return;}if(!data?.length){box.textContent='Aucun plan déposé pour ce chantier.';return;}
- box.innerHTML='';
- for(const d of data){const {data:link,error:linkError}=await db.storage.from('chantier-photos').createSignedUrl(d.storage_path,3600);const row=document.createElement('div');row.className='report-row';row.innerHTML='<b>'+esc(d.file_name)+'</b><span>'+esc(d.category)+'</span>';if(link&&!linkError){const a=document.createElement('a');a.href=link.signedUrl;a.target='_blank';a.rel='noopener';a.textContent='Ouvrir';row.append(a);}box.append(row);}
+ if(error){const cached=await cachedPlans();if(cached.length)await showCached(cached);else box.textContent=error.message;return;}
+ if(!data?.length){box.textContent='Aucun plan déposé pour ce chantier.';return;}
+ box.innerHTML='';const cached=await cachedPlans();
+ for(const d of data){
+  const row=document.createElement('div');row.className='report-row';row.innerHTML='<b>'+esc(d.file_name)+'</b><span>'+esc(d.category)+'</span>';
+  const {data:link,error:linkError}=await db.storage.from('chantier-photos').createSignedUrl(d.storage_path,3600);
+  if(link&&!linkError){
+   const a=document.createElement('a');a.href=link.signedUrl;a.target='_blank';a.rel='noopener';a.textContent='Ouvrir';row.append(a);
+   try{const response=await fetch(link.signedUrl);if(response.ok){const blob=await response.blob();await window.ASBatiProOffline?.cachePlan(siteId,{id:d.id,file_name:d.file_name,category:d.category},blob);}}catch(cacheError){console.warn('Mise en cache du plan impossible',cacheError);}
+  }else{
+   const local=cached.find(x=>x.id===d.id);if(local){const a=document.createElement('a');a.href=URL.createObjectURL(local.blob);a.target='_blank';a.rel='noopener';a.textContent='Ouvrir la copie hors connexion';row.append(a);}else row.append(document.createTextNode('Plan indisponible'));
+  }
+  box.append(row);
+ }
 }
 
 let appointmentEmployees=[];
