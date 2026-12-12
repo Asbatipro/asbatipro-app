@@ -22,11 +22,11 @@ async function syncOfflineQueue(){
  for(const item of queue){
   try{
    if(item.kind==='daily_report'){
-    const payload=item.payload;
-    const att=await db.from('attendance').upsert({employee_id:payload.employee_id,site_id:payload.site_id,work_date:payload.work_date,status:payload.attendance},{onConflict:'employee_id,work_date'}).select().single();if(att.error)throw att.error;
-    const {data:created,error}=await db.from('daily_reports').insert({employee_id:payload.employee_id,site_id:payload.site_id,attendance_id:att.data.id,work_date:payload.work_date,building:payload.building||null,unit_number:payload.unit_number||null,comment:payload.comment||null}).select().single();if(error)throw error;
+    const p=item.payload;
+    const att=await db.from('attendance').upsert({employee_id:p.employee_id,site_id:p.site_id,work_date:p.work_date,status:p.attendance},{onConflict:'employee_id,work_date'}).select().single();if(att.error)throw att.error;
+    const {data:created,error}=await db.from('daily_reports').insert({employee_id:p.employee_id,site_id:p.site_id,attendance_id:att.data.id,work_date:p.work_date,building:p.building||null,unit_number:p.unit_number||null,comment:p.comment||null}).select().single();if(error)throw error;
     if(item.tasks?.length){const rows=item.tasks.map(t=>({...t,report_id:created.id}));const tx=await db.from('report_tasks').insert(rows);if(tx.error)throw tx.error;}
-    for(const media of (item.files||[])){const path=user.id+'/'+created.id+'/'+crypto.randomUUID()+'-'+media.name.replace(/[^\\w.-]/g,'_');const up=await db.storage.from('chantier-photos').upload(path,media.blob,{contentType:media.type,upsert:false});if(up.error)throw up.error;const saved=await db.from('report_photos').insert({report_id:created.id,employee_id:user.id,storage_path:path,file_name:media.name,media_type:media.type.startsWith('video/')?'video':'photo'});if(saved.error)throw saved.error;}
+    for(const media of (item.files||[])){const path=user.id+'/'+created.id+'/'+crypto.randomUUID()+'-'+media.name.replace(/[^\w.-]/g,'_');const up=await db.storage.from('chantier-photos').upload(path,media.blob,{contentType:media.type,upsert:false});if(up.error)throw up.error;const saved=await db.from('report_photos').insert({report_id:created.id,employee_id:user.id,storage_path:path,file_name:media.name,media_type:media.type.startsWith('video/')?'video':'photo'});if(saved.error)throw saved.error;}
     const {data:admins}=await db.from('profiles').select('id').eq('role','admin').eq('active',true);for(const a of admins||[])await sendPushNotification('daily_report',created.id,a.id,'Nouveau rapport de chantier','Un compte rendu hors connexion vient d’être synchronisé.','./?open=reports');
    }else if(item.kind==='issue'){
     const {data:created,error}=await db.from('site_issues').insert(item.payload).select('id').single();if(error)throw error;await notifyAdminsOfIssue(created.id,item.payload.site_id,item.payload.title,item.payload.description);
@@ -40,7 +40,7 @@ async function syncOfflineQueue(){
  }
  updateOfflineStatus();
 }
-async function renderOfflineQueue(){const box=document.querySelector('#offlineQueueList');if(!box)return;try{const rows=await readOfflineQueue();box.innerHTML=rows.length?rows.map(x=>'<article class="report-row"><div><b>'+esc(x.kind==='daily_report'?'Compte rendu':x.kind==='issue'?'Problème':('Photo '+(x.phase||'')))+'</b><small>'+esc(x.payload?.details||x.payload?.description||x.file_name||'En attente de synchronisation')+'</small></div><span>En attente</span></article>').join(''):'Aucun élément en attente.';}catch(e){box.textContent='File locale indisponible : '+e.message;}}
+async function renderOfflineQueue(){const box=document.querySelector('#offlineQueueList');if(!box)return;try{const rows=await readOfflineQueue();box.innerHTML=rows.length?rows.map(x=>'<article class="report-row"><div><b>'+esc(x.kind==='daily_report'?'Compte rendu complet':x.kind==='issue'?'Problème':('Photo '+(x.phase||'')))+'</b><small>'+esc(x.payload?.comment||x.payload?.description||x.files?.length+' fichier(s)'||'En attente')+'</small></div><span>En attente</span></article>').join(''):'Aucun élément en attente.';}catch(e){box.textContent='File locale indisponible : '+e.message;}}
 async function updateOfflineStatus(){
  const el=document.querySelector('#offlineWorkStatus');if(!el)return;
  let n=0;try{n=(await readOfflineQueue()).length;}catch(_){}
@@ -73,12 +73,12 @@ if(!window.__asSiteToolsBound){
    if(offlineReport){
     const reportSite=String(fd.get('site')||'');if(!reportSite)throw new Error('Choisis un chantier.');
     const picked=[...(form.querySelector('#offlineMediaFiles')?.files||[])];
-    for(const file of picked){if(!/^(image\\/(jpeg|png|webp|heic|heif)|video\\/(mp4|quicktime|webm|3gpp))$/i.test(file.type))throw new Error('Format non accepté : '+file.name);if(file.size>50*1024*1024)throw new Error('Fichier trop volumineux : '+file.name);}
+    for(const file of picked){if(!/^(image\/(jpeg|png|webp|heic|heif)|video\/(mp4|quicktime|webm|3gpp))$/i.test(file.type))throw new Error('Format non accepté : '+file.name);if(file.size>50*1024*1024)throw new Error('Fichier trop volumineux : '+file.name);}
     const tasks=TASKS.map((name,i)=>fd.get('t'+i)?{task_name:name,quantity:Number(fd.get('q'+i)||0),unit:String(fd.get('u'+i)||'unité')}:null).filter(Boolean);
     const payload={site_id:reportSite,employee_id:user.id,work_date:String(fd.get('date')),attendance:String(fd.get('attendance')||'Présent'),building:String(fd.get('building')||''),unit_number:String(fd.get('unit_number')||''),comment:String(fd.get('comment')||'').trim()};
     const files=picked.map(file=>({name:file.name,type:file.type,blob:file}));
     await queueOffline({id:crypto.randomUUID(),kind:'daily_report',payload,tasks,files});
-    form.reset();if(out)out.textContent='Compte rendu complet enregistré sur ce téléphone : '+tasks.length+' tâche(s), '+files.length+' fichier(s). Il sera synchronisé dès que possible.';
+    form.reset();if(out)out.textContent='Compte rendu complet enregistré sur cet appareil : '+tasks.length+' tâche(s), '+files.length+' fichier(s). Synchronisation dès que possible.';
     await updateOfflineStatus();await renderOfflineQueue();if(navigator.onLine)syncOfflineQueue();
    }else if(issue){
     const payload={site_id,employee_id:user.id,title:String(fd.get('title')),description:String(fd.get('description')||'').trim(),severity:String(fd.get('severity')||'Normale')};
@@ -474,7 +474,12 @@ function offlineReportFormHtml(){
   .replace('id="mediaFiles"','id="offlineMediaFiles"')
   .replace('id="notice"','id="offlineReportNotice"')
   .replace(tr('send'),'Enregistrer le compte rendu sur cet appareil');
- return html.replace('<section class="panel"><h2>'+tr('daily')+'</h2>','<section class="panel">${offlineReportFormHtml()}<p id="offlineWorkStatus" class="muted">Vérification de la connexion…</p><h3>Éléments en attente d’envoi</h3><div id="offlineQueueList">Chargement…</div></section>
+ return html.replace('<section class="panel"><h2>'+tr('daily')+'</h2>','<section class="panel"><h2>📴 Mode chantier sans Internet – compte rendu complet</h2><p class="muted">Même formulaire que le rapport journalier habituel : sanitaires, plomberie, chauffage, VMC, quantités, présence, bâtiment, logement, photos et commentaire.</p>');
+}
+
+let employeeAttendanceMonth=new Date();let employeeAttendanceSelected=new Date().toLocaleDateString('en-CA');
+function employee(){
+ shell(`<section class="welcome"><span class="eyebrow">${tr('spaceEmp')}</span><h1>${tr('hello')} ${esc(profile.full_name)}</h1><p>${tr('declare')}</p></section>
  <section class="panel tools-page" data-phone-tools><h2>🧰 Outils</h2><p class="muted">Tous les outils du chantier réunis au même endroit.</p><div class="phone-tools"><h2>📱 Outils du téléphone et mesures chantier</h2>
 <div class="phone-tool-grid">
 <article class="phone-tool"><h3>🔦 Lampe torche</h3><button type="button" class="primary" data-flashlight>Allumer la lampe</button><p data-flash-status class="muted">Le flash dépend de la compatibilité du téléphone et du navigateur.</p></article>
@@ -828,7 +833,7 @@ async function admin(){
  appointmentEmployees=(employees||[]).filter(e=>e.active); const assigned=new Set((assignments||[]).map(a=>a.employee_id+':'+a.site_id)); const payByEmployee=new Map((compensations||[]).map(c=>[c.employee_id,c]));
  shell(`<section class="welcome"><span class="eyebrow">${tr('spaceAdmin')}</span><h1>${tr('dashboard')}</h1><p>${tr('teamSites')}</p></section>
  <section class="stats"><div class="stat"><b>${sites.length}</b><span>${tr('sites')}</span></div><div class="stat"><b>${error?'—':reports.length}</b><span>${tr('reports')}</span></div></section>
- <section class="panel"><h2>📴 Mode chantier sans Internet</h2><p class="muted">Patron : prépare un compte rendu même sans réseau. Il sera conservé sur cet appareil et synchronisé automatiquement au retour d’Internet.</p><form id="offlineReportForm" class="admin-supply-form"><label>Chantier<select name="site_id" required><option value="">Choisir un chantier</option>\${sites.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}</select></label><label>Date<input type="date" name="work_date" value="\${new Date().toLocaleDateString('en-CA')}" required></label><label>Bâtiment<input name="building" placeholder="Ex. A"></label><label>Logement<input name="unit_number" placeholder="Ex. 12"></label><label>Travaux réalisés / observations<textarea name="details" rows="5" required placeholder="Décris les travaux, quantités, observations…"></textarea></label><button class="primary" type="submit">Enregistrer sur cet appareil</button><div id="offlineReportNotice" aria-live="polite"></div></form><p id="offlineWorkStatus" class="muted">Vérification de la connexion…</p><h3>Éléments en attente d’envoi</h3><div id="offlineQueueList">Chargement…</div></section>
+ <section class="panel">${offlineReportFormHtml()}<p id="offlineWorkStatus" class="muted">Vérification de la connexion…</p><h3>Éléments en attente d’envoi</h3><div id="offlineQueueList">Chargement…</div></section>
  <section class="panel"><h2>⚠️ Problèmes signalés par les salariés</h2><p class="muted">Consulte les incidents remontés depuis les chantiers et change leur statut.</p><div id="adminSiteIssues">Chargement…</div></section>
  <section class="panel"><h2>📸 Photos des chantiers – Avant / Pendant / Après</h2><label>Filtrer par chantier<select id="adminSitePhotoFilter"><option value="">Tous les chantiers</option>${sites.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}</select></label><div id="adminSitePhotos">Chargement…</div></section>
  <section class="panel admin-tasks"><h2>📝 Donner une tâche à un salarié</h2><p class="muted">Le salarié recevra une notification dès l’envoi.</p><form id="assignTaskForm" class="admin-supply-form"><label>Salarié<select name="employee_id" required><option value="">Choisir un salarié</option>${(employees||[]).filter(e=>e.active).map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join('')}</select></label><label>Date à effectuer<input type="date" name="due_date" required value="${new Date(Date.now()+86400000).toLocaleDateString('en-CA')}"></label><label>Tâche à effectuer<input name="title" required maxlength="180" placeholder="Ex. Installer les radiateurs du logement 12"></label><label>Consignes / détails<textarea name="details" rows="3" placeholder="Adresse, matériel, consignes…"></textarea></label><button class="primary" type="submit">Envoyer la tâche</button><div id="taskNotice"></div></form><h3>Suivi des tâches envoyées</h3><div id="adminTaskList">Chargement…</div></section>
