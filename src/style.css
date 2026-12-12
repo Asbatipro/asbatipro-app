@@ -488,3 +488,23 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .employee-attendance-admin .attendance-quick-buttons .employee-attendance-status span{font-size:17px}
 .employee-attendance-admin .attendance-quick-buttons .employee-attendance-status:active,.employee-attendance-admin .attendance-quick-buttons .employee-attendance-status.selected{background:#eff8f3}
 @media(max-width:600px){.employee-attendance-admin .attendance-quick-edit{top:185px;left:42%;width:min(270px,54%);}}
+
+/* Popup de pointage toujours visible au-dessus du calendrier, sans dépendre du défilement */
+.attendance-register .attendance-quick-edit,.employee-attendance-admin .attendance-quick-edit{
+ position:fixed!important;z-index:9999!important;top:36vh!important;left:42vw!important;
+ width:min(270px,54vw)!important;margin:0!important;padding:14px 0!important;
+ background:#fff!important;border:1px solid #e1e7e5!important;border-radius:12px!important;
+ box-shadow:0 10px 30px rgba(18,45,38,.28)!important;color:#183e33!important;
+}
+.attendance-register .attendance-quick-edit>b,.employee-attendance-admin .attendance-quick-edit>b{
+ display:block;padding:4px 16px 13px;border-bottom:1px solid #e5e9e7;
+ text-transform:lowercase;font-size:15px;
+}
+.attendance-register .attendance-quick-buttons,.employee-attendance-admin .attendance-quick-buttons{display:grid;gap:0;padding:5px 0}
+.attendance-register .attendance-quick-buttons button,.employee-attendance-admin .attendance-quick-buttons button{
+ display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 16px;
+ border:0;border-radius:0;background:#fff;color:#29443d;text-align:left;font-size:15px;font-weight:500;
+}
+@media(max-width:600px){
+ .attendance-register .attendance-quick-edit,.employee-attendance-admin .attendance-quick-edit{left:42vw!important;width:54vw!important;top:36vh!important}
+}
