@@ -84,10 +84,34 @@ if(!window.__asSiteCameraBound){
    if(!blob){alert('La photo n’a pas pu être capturée.');return;}
    const file=new File([blob],'chantier-'+Date.now()+'.jpg',{type:'image/jpeg'});
    const transfer=new DataTransfer();[...input.files,file].forEach(f=>transfer.items.add(f));input.files=transfer.files;
-   if(preview){preview.textContent=input.files.length+' photo(s) prête(s) à être envoyée(s).';}
+   input.dispatchEvent(new Event('change',{bubbles:true}));if(preview){preview.textContent='Photo capturée : enregistrement automatique…';}
   }else if(stop){stopSiteCamera();}
  });
- document.addEventListener('change',e=>{if(e.target?.id==='sitePhotoFiles'){const p=document.querySelector('[data-site-photo-preview]');if(p)p.textContent=e.target.files.length?e.target.files.length+' photo(s) sélectionnée(s), prête(s) à être envoyée(s).':'Aucune photo ajoutée.';}});
+ document.addEventListener('change',async e=>{
+  if(e.target?.id!=='sitePhotoFiles')return;
+  const input=e.target,form=input.closest('#sitePhotoForm'),preview=document.querySelector('[data-site-photo-preview]'),notice=document.querySelector('#sitePhotoNotice');
+  const files=[...(input.files||[])].filter(f=>f instanceof File&&f.size>0);if(!files.length)return;
+  const site_id=String(form?.querySelector('[name="site_id"]')?.value||''),phase=String(form?.querySelector('[name="phase"]')?.value||'Avant');
+  if(!site_id){if(notice)notice.textContent='Choisis d’abord le chantier.';input.value='';return;}
+  if(preview)preview.textContent='Enregistrement automatique de '+files.length+' photo(s)…';
+  if(notice)notice.textContent='Envoi des photos en cours…';
+  input.disabled=true;
+  try{
+   for(const file of files){
+    if(!file.type.startsWith('image/'))throw new Error('Choisis uniquement des photos.');
+    if(navigator.onLine){
+     const path=user.id+'/site-media/'+site_id+'/'+phase.toLowerCase()+'/'+Date.now()+'-'+crypto.randomUUID()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+     const up=await db.storage.from('chantier-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+     const saved=await db.from('site_photos').insert({site_id,employee_id:user.id,phase,storage_path:path,file_name:file.name,media_type:'photo'});if(saved.error){await db.storage.from('chantier-photos').remove([path]);throw saved.error;}
+    }else await queueOffline({id:crypto.randomUUID(),kind:'photo',site_id,phase,file_name:file.name,content_type:file.type,blob:file});
+   }
+   if(notice)notice.textContent=files.length+' photo(s) enregistrée(s) automatiquement.';
+   if(preview)preview.textContent='✓ '+files.length+' photo(s) enregistrée(s). Tu peux en ajouter d’autres.';
+   input.value='';
+   await loadSitePhotoLists(site_id);await updateOfflineStatus();
+  }catch(err){if(notice)notice.textContent='Échec de l’enregistrement : '+(err.message||String(err));if(preview)preview.textContent='Les photos ne sont pas encore enregistrées. Réessaie.';}
+  finally{input.disabled=false;}
+ });
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSiteCamera();});
 }
 if(!window.__asSiteToolsBound){
@@ -115,7 +139,7 @@ if(!window.__asSiteToolsBound){
     form.reset();if(out)out.textContent=navigator.onLine?'Problème envoyé au patron.':'Problème enregistré sur ce téléphone. Il sera envoyé dès le retour d’Internet.';
     await loadSiteIssueLists();
    }else{
-    const files=[...(fd.getAll('photos')||[])].filter(x=>x instanceof File&&x.size>0);if(!files.length)throw new Error('Choisis au moins une photo.');
+    const files=[...(fd.getAll('photos')||[])].filter(x=>x instanceof File&&x.size>0);if(!files.length){if(out)out.textContent='Les photos sélectionnées sont enregistrées automatiquement dès leur ajout.';return;}
     const phase=String(fd.get('phase'));
     for(const file of files){
      if(!file.type.startsWith('image/'))throw new Error('Choisis uniquement des photos.');
