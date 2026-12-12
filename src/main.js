@@ -251,7 +251,27 @@ async function loadNotifications(){
 }
 function setup(){shell(`<section class="panel narrow"><h1>${tr('welcome')}</h1><p>${tr('setup')}</p></section>`);}
 function login(){shell(`<section class="panel narrow install-help"><h1>📲 Installer AS BatiPro sur le téléphone</h1><p>Appuie sur <b>⬇ Installer</b> en haut. Si rien ne se passe, ouvre le menu ⋮ de Chrome puis choisis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</p><p>L’icône AS BatiPro sera ensuite sur l’écran du téléphone, comme une application normale.</p></section><section class="panel narrow"><h1>${tr('login')}</h1><form id="login"><label>Identifiant salarié, téléphone ou e-mail<input name="identifier" required autocomplete="username"></label><label>${tr('password')}<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">${tr('connect')}</button><div id="notice"></div></form></section>`);document.querySelector('#login').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);let id=String(f.get('identifier')||'').trim();const password=f.get('password');let credentials;if(id.includes('@'))credentials={email:id,password};else{const lookup=await db.rpc('employee_login_email',{p_login_name:id});if(lookup.data)credentials={email:lookup.data,password};else{let phone=id.replace(/[\\s().-]/g,'');if(/^0[1-9]\\d{8}$/.test(phone))phone='+33'+phone.slice(1);else if(/^33[1-9]\\d{8}$/.test(phone))phone='+'+phone;credentials={phone,password};}}const {error}=await db.auth.signInWithPassword(credentials);if(error)notice('Identifiant ou mot de passe incorrect.',true);};}
-async function refresh(){if(!db){setup();return;}let {data}=await db.auth.getSession();user=data.session?.user;if(!user){login();return;}let p=await db.from('profiles').select('*').eq('id',user.id).single();if(p.error){shell(`<section class="panel"><h2>${tr('profileError')}</h2><p>${tr('accountError')}</p><p><b>${tr('email')}:</b> ${esc(user.email||'')}</p><p><b>ID:</b> ${esc(user.id)}</p><p><b>${tr('error')}:</b> ${esc(p.error.message)}</p><p>${tr('refresh')}</p></section>`);return;}profile=p.data;const pushId=new URLSearchParams(location.search).get('push_id');if(pushId){await db.functions.invoke('push-notify',{body:{action:'seen',pushId}});const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('push_id');history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}if(profile.active!==true){await db.auth.signOut();shell('<section class="panel narrow"><h2>Accès désactivé</h2><p>Ton accès AS BatiPro a été désactivé par le patron. Contacte-le si tu penses qu’il s’agit d’une erreur.</p></section>');return;}let s=await db.from('sites').select('*').eq('active',true).order('name');if(s.error){shell(`<section class="panel notice error">${tr('error')}: ${esc(s.error.message)}</section>`);return;}sites=s.data||[];profile.role==='admin'?admin():employee();}
+async function refresh(){
+ if(!db){setup();return;}
+ let {data}=await db.auth.getSession();user=data.session?.user;if(!user){login();return;}
+ const cacheKey='asbatipro_offline_context_'+user.id;let cached=null;try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null');}catch{}
+ let p=await db.from('profiles').select('*').eq('id',user.id).single();
+ if(p.error){
+  if(!navigator.onLine&&cached?.profile?.id===user.id){profile=cached.profile;sites=cached.sites||[];profile.role==='admin'?admin():employee();return;}
+  shell(`<section class="panel"><h2>${tr('profileError')}</h2><p>${tr('accountError')}</p><p><b>${tr('email')}:</b> ${esc(user.email||'')}</p><p><b>ID:</b> ${esc(user.id)}</p><p><b>${tr('error')}:</b> ${esc(p.error.message)}</p><p>${tr('refresh')}</p></section>`);return;
+ }
+ profile=p.data;
+ if(profile.active!==true){await db.auth.signOut();shell('<section class="panel narrow"><h2>Accès désactivé</h2><p>Ton accès AS BatiPro a été désactivé par le patron. Contacte-le si tu penses qu’il s’agit d’une erreur.</p></section>');return;}
+ const pushId=new URLSearchParams(location.search).get('push_id');if(pushId&&navigator.onLine){await db.functions.invoke('push-notify',{body:{action:'seen',pushId}});const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('push_id');history.replaceState({},'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);}
+ let s=await db.from('sites').select('*').eq('active',true).order('name');
+ if(s.error){
+  if(!navigator.onLine&&cached?.profile?.id===user.id){sites=cached.sites||[];profile.role==='admin'?admin():employee();return;}
+  shell(`<section class="panel notice error">${tr('error')}: ${esc(s.error.message)}</section>`);return;
+ }
+ sites=s.data||[];
+ try{localStorage.setItem(cacheKey,JSON.stringify({profile,sites,cached_at:new Date().toISOString()}));}catch(e){console.warn('Cache hors ligne AS BatiPro indisponible',e);}
+ profile.role==='admin'?admin():employee();
+}
 function render(){if(!user){login();return;}profile?.role==='admin'?admin():employee();}
 function reportFormHtml(){
  const tasks=tr('tasks');
