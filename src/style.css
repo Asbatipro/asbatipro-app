@@ -477,3 +477,14 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .attendance-quick-buttons .manager-attendance-status:active,.attendance-quick-buttons .manager-attendance-status.selected{background:#eff8f3}
 .attendance-quick-edit #attNotice{padding:0 14px;font-size:12px}
 @media(max-width:600px){.attendance-quick-edit{top:230px;left:42%;width:min(270px,54%);}}
+
+
+/* Même menu contextuel pour corriger le pointage d'un salarié */
+.employee-attendance-admin{position:relative}
+.employee-attendance-admin .attendance-quick-edit{position:absolute;z-index:30;top:185px;left:42%;width:min(270px,54%);margin:0;padding:14px 0;background:#fff;border:1px solid #e1e7e5;border-radius:12px;box-shadow:0 8px 26px rgba(18,45,38,.22);color:#183e33}
+.employee-attendance-admin .attendance-quick-edit>b{display:block;padding:4px 16px 13px;border-bottom:1px solid #e5e9e7;text-transform:lowercase;font-size:15px}
+.employee-attendance-admin .attendance-quick-buttons{display:grid;gap:0;padding:5px 0}
+.employee-attendance-admin .attendance-quick-buttons .employee-attendance-status{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:0;background:#fff;color:#29443d;text-align:left;font-size:15px;font-weight:500}
+.employee-attendance-admin .attendance-quick-buttons .employee-attendance-status span{font-size:17px}
+.employee-attendance-admin .attendance-quick-buttons .employee-attendance-status:active,.employee-attendance-admin .attendance-quick-buttons .employee-attendance-status.selected{background:#eff8f3}
+@media(max-width:600px){.employee-attendance-admin .attendance-quick-edit{top:185px;left:42%;width:min(270px,54%);}}
