@@ -508,3 +508,11 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 @media(max-width:600px){
  .attendance-register .attendance-quick-edit,.employee-attendance-admin .attendance-quick-edit{left:42vw!important;width:54vw!important;top:36vh!important}
 }
+
+
+/* Popup de présence rendu directement dans le document pour éviter les conteneurs qui le masquent */
+.attendance-quick-edit-global{position:fixed!important;z-index:2147483000!important;top:38vh!important;left:50%!important;transform:translateX(-50%)!important;width:min(300px,86vw)!important;margin:0!important;padding:12px 0!important;background:#fff!important;border:2px solid #168363!important;border-radius:14px!important;box-shadow:0 12px 36px rgba(0,0,0,.32)!important;color:#183e33!important;display:block!important;visibility:visible!important;opacity:1!important}
+.attendance-quick-edit-global>b{display:block;padding:8px 16px 12px;border-bottom:1px solid #e5e9e7;font-weight:800}
+.attendance-quick-edit-global .attendance-quick-buttons{display:grid;gap:0;padding:5px 0}
+.attendance-quick-edit-global .attendance-quick-buttons button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:0;background:#fff;color:#29443d;text-align:left;font-size:16px;font-weight:700;cursor:pointer}
+.attendance-quick-edit-global .attendance-quick-buttons button:active{background:#eff8f3}
