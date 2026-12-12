@@ -35,8 +35,8 @@ async function queueReport(payload) {
   return id;
 }
 async function queueClockIn(siteId) {
-  const id=crypto.randomUUID(),clock_in=new Date().toISOString();
-  await storeItem('clock',{id,action:'in',client_request_id:id,site_id:siteId,clock_in,created_at:clock_in});
+  const id=crypto.randomUUID(),clock_in=new Date().toISOString(),work_date=new Date().toLocaleDateString('en-CA');
+  await storeItem('clock',{id,action:'in',client_request_id:id,site_id:siteId,clock_in,work_date,created_at:clock_in});
   setOpenClock({mode:'queued',client_request_id:id,site_id:siteId,clock_in});
   return id;
 }
@@ -86,7 +86,7 @@ async function syncOffline(db,user) {
         const found=await db.from('time_entries').select('id').eq('client_request_id',item.client_request_id).maybeSingle();
         if(found.error)throw found.error;
         if(!found.data){
-          const ins=await db.from('time_entries').insert({client_request_id:item.client_request_id,employee_id:user.id,site_id:item.site_id,clock_in:item.clock_in,work_date:item.clock_in.slice(0,10),status:'À valider'}).select('id').single();
+          const ins=await db.from('time_entries').insert({client_request_id:item.client_request_id,employee_id:user.id,site_id:item.site_id,clock_in:item.clock_in,work_date:item.work_date||item.clock_in.slice(0,10),status:'À valider'}).select('id').single();
           if(ins.error)throw ins.error;
         }
       }else{
@@ -111,6 +111,7 @@ function calculatorHtml(){
 export function mountFeaturePanels({main,db,user,profile,sites=[],reloadClock}){
   if(!main||!db||!user||main.querySelector('#asbatipro-extra-features'))return;
   window.ASBatiProOffline={queueReport,getItems,getOpenClock,setOpenClock,queueClockIn,queueClockOut};
+  const featureStyle=document.createElement('style');featureStyle.textContent='.feature-block{border-top:1px solid var(--border,#dbe2ea);padding-top:18px;margin-top:22px}.feature-block h3{margin:0 0 12px}.feature-block .report-row{margin:8px 0}.feature-block textarea{min-height:72px}.feature-block [data-issue-reply]{display:block;width:100%;margin:8px 0}.feature-block [data-issue-status]{margin:8px 0}.feature-block output{display:block;margin-top:10px;font-weight:700}.feature-block small.muted{display:block;margin-top:8px}';main.append(featureStyle);
   window.ASBatiProReloadClock=reloadClock;
   const admin=profile?.role==='admin';
   const panel=document.createElement('section');panel.className='panel';panel.id='asbatipro-extra-features';
