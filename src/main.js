@@ -9,6 +9,86 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;const b=document.querySelector('#installApp');if(b){b.hidden=true;b.textContent='Application installée';}});
 const cfg=window.ASBATIPRO_CONFIG||{}, db=cfg.url&&cfg.anonKey?createClient(cfg.url,cfg.anonKey):null, app=document.querySelector('#app');
 
+/* Chantier : déclarations, photos par étape et file d'attente hors connexion. */
+const AS_OFFLINE_DB='asbatipro-offline-v1';
+function openOfflineDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(AS_OFFLINE_DB,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('queue'))d.createObjectStore('queue',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function queueOffline(item){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=d.transaction('queue','readwrite');tx.objectStore('queue').put(item);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
+async function readOfflineQueue(){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const q=d.transaction('queue').objectStore('queue').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});}
+async function removeOfflineItem(id){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=d.transaction('queue','readwrite');tx.objectStore('queue').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+async function syncOfflineQueue(){
+ if(!db||!navigator.onLine||!user)return;
+ let queue=[];try{queue=await readOfflineQueue();}catch(e){console.warn('File hors connexion',e);return;}
+ for(const item of queue){
+  try{
+   if(item.kind==='issue'){
+    const {error}=await db.from('site_issues').insert(item.payload);if(error)throw error;
+   }else if(item.kind==='photo'){
+    const path=user.id+'/site-media/'+item.site_id+'/'+item.phase.toLowerCase()+'/'+Date.now()+'-'+item.file_name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    const up=await db.storage.from('chantier-photos').upload(path,item.blob,{contentType:item.content_type||'image/jpeg',upsert:false});if(up.error)throw up.error;
+    const {error}=await db.from('site_photos').insert({site_id:item.site_id,employee_id:user.id,phase:item.phase,storage_path:path,file_name:item.file_name,media_type:'photo'});if(error)throw error;
+   }
+   await removeOfflineItem(item.id);
+  }catch(e){console.warn('Synchronisation en attente:',e.message);break;}
+ }
+ updateOfflineStatus();
+}
+async function updateOfflineStatus(){
+ const el=document.querySelector('#offlineWorkStatus');if(!el)return;
+ let n=0;try{n=(await readOfflineQueue()).length;}catch(_){}
+ el.textContent=(navigator.onLine?'En ligne':'Hors connexion')+' · '+n+' élément(s) en attente';
+ el.className='muted '+(n?'notice':'');
+}
+async function loadSiteIssueLists(){
+ if(!db||!user)return;
+ const mine=document.querySelector('#mySiteIssues'),adminBox=document.querySelector('#adminSiteIssues');
+ const query=()=>db.from('site_issues').select('id,site_id,employee_id,title,description,severity,status,created_at,profiles(full_name),sites(name)').order('created_at',{ascending:false}).limit(100);
+ if(mine){const {data,error}=await query().eq('employee_id',user.id);mine.innerHTML=error?esc(error.message):(data?.length?data.map(x=>'<article class="report-row"><div><b>'+esc(x.title)+'</b><small>'+esc(x.sites?.name||'Chantier')+' · '+new Date(x.created_at).toLocaleString('fr-FR')+'</small><small>'+esc(x.description)+'</small></div><strong>'+esc(x.status)+'</strong></article>').join(''):'Aucun problème déclaré.');}
+ if(adminBox&&profile?.role==='admin'){const {data,error}=await query();adminBox.innerHTML=error?esc(error.message):(data?.length?data.map(x=>'<article class="report-row"><div><b>'+esc(x.title)+' · '+esc(x.severity)+'</b><small>'+esc(x.profiles?.full_name||'Salarié')+' · '+esc(x.sites?.name||'Chantier')+' · '+new Date(x.created_at).toLocaleString('fr-FR')+'</small><p>'+esc(x.description)+'</p><label>Statut<select class="site-issue-status" data-id="'+x.id+'">'+['À traiter','En cours','Résolu'].map(v=>'<option '+(x.status===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div></article>').join(''):'Aucun problème signalé.');adminBox.querySelectorAll('.site-issue-status').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const {error}=await db.from('site_issues').update({status:sel.value,resolved_at:sel.value==='Résolu'?new Date().toISOString():null}).eq('id',sel.dataset.id);if(error){alert('Mise à jour impossible : '+error.message);sel.disabled=false;}else loadSiteIssueLists();});}
+}
+async function loadSitePhotoLists(siteId=''){
+ const mine=document.querySelector('#mySitePhotos'),adminBox=document.querySelector('#adminSitePhotos');
+ const query=()=>db.from('site_photos').select('id,site_id,employee_id,phase,storage_path,file_name,created_at,profiles(full_name),sites(name)').order('created_at',{ascending:false}).limit(150);
+ async function render(box,rows){if(!box)return;box.innerHTML='';if(!rows?.length){box.textContent='Aucune photo enregistrée.';return;}for(const x of rows){const {data,error}=await db.storage.from('chantier-photos').createSignedUrl(x.storage_path,3600);const card=document.createElement('article');card.className='report-row';const info=document.createElement('div');info.innerHTML='<b>'+esc(x.phase)+' · '+esc(x.sites?.name||'Chantier')+'</b><small>'+esc(x.profiles?.full_name||'Salarié')+' · '+new Date(x.created_at).toLocaleString('fr-FR')+'</small><small>'+esc(x.file_name)+'</small>';card.append(info);if(!error&&data?.signedUrl){const img=document.createElement('img');img.src=data.signedUrl;img.alt=x.file_name;img.loading='lazy';img.style='max-width:130px;max-height:130px;object-fit:cover;border-radius:10px';card.append(img);}box.append(card);}}
+ if(mine){let q=query().eq('employee_id',user.id);if(siteId)q=q.eq('site_id',siteId);const {data,error}=await q;if(error)mine.textContent=error.message;else await render(mine,data);}
+ if(adminBox&&profile?.role==='admin'){const filter=siteId||document.querySelector('#adminSitePhotoFilter')?.value||'';let q=query();if(filter)q=q.eq('site_id',filter);const {data,error}=await q;if(error)adminBox.textContent=error.message;else await render(adminBox,data);}
+}
+if(!window.__asSiteToolsBound){
+ window.__asSiteToolsBound=true;
+ document.addEventListener('submit',async e=>{
+  const form=e.target;if(!form?.matches('#siteIssueForm,#sitePhotoForm'))return;
+  e.preventDefault();const issue=form.id==='siteIssueForm',out=form.querySelector('div[id$="Notice"]');const btn=form.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;if(out)out.textContent=navigator.onLine?'Enregistrement…':'Enregistrement sur le téléphone…';
+  try{
+   const fd=new FormData(form),site_id=String(fd.get('site_id')||'');
+   if(!site_id)throw new Error('Choisis un chantier.');
+   if(issue){
+    const payload={site_id,employee_id:user.id,title:String(fd.get('title')),description:String(fd.get('description')||'').trim(),severity:String(fd.get('severity')||'Normale')};
+    if(!payload.description)throw new Error('Décris le problème.');
+    if(navigator.onLine){const {error}=await db.from('site_issues').insert(payload);if(error)throw error;}
+    else await queueOffline({id:crypto.randomUUID(),kind:'issue',payload});
+    form.reset();if(out)out.textContent=navigator.onLine?'Problème envoyé au patron.':'Problème enregistré sur ce téléphone. Il sera envoyé dès le retour d’Internet.';
+    await loadSiteIssueLists();
+   }else{
+    const files=[...(fd.getAll('photos')||[])].filter(x=>x instanceof File&&x.size>0);if(!files.length)throw new Error('Choisis au moins une photo.');
+    const phase=String(fd.get('phase'));
+    for(const file of files){
+     if(!file.type.startsWith('image/'))throw new Error('Choisis uniquement des photos.');
+     if(navigator.onLine){
+      const path=user.id+'/site-media/'+site_id+'/'+phase.toLowerCase()+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+      const up=await db.storage.from('chantier-photos').upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+      const {error}=await db.from('site_photos').insert({site_id,employee_id:user.id,phase,storage_path:path,file_name:file.name,media_type:'photo'});if(error)throw error;
+     }else await queueOffline({id:crypto.randomUUID(),kind:'photo',site_id,phase,file_name:file.name,content_type:file.type,blob:file});
+    }
+    form.reset();if(out)out.textContent=files.length+' photo(s) '+(navigator.onLine?'enregistrée(s).':'mise(s) en attente sur ce téléphone.');
+    await loadSitePhotoLists();
+   }
+   updateOfflineStatus();
+  }catch(err){if(out)out.textContent='Erreur : '+(err.message||String(err));else alert(err.message||String(err));}
+  finally{if(btn)btn.disabled=false;}
+ },true);
+}
+window.addEventListener('online',()=>{syncOfflineQueue();loadSiteIssueLists();loadSitePhotoLists();});
+
+
 /* Visionneuse de rapport exposée directement aux boutons de la liste. */
 window.asBatiProOpenReport=async function(button){
  const id=button?.dataset?.id,box=document.getElementById('reportDetail-'+id);
@@ -403,6 +483,8 @@ function employee(){
  <section class="panel attendance-register"><h2>Mon calendrier de présence</h2><p class="muted">Enregistre ta présence chaque jour. Le patron pourra la consulter.</p><div class="att-month"><button type="button" id="myAttPrev">‹ Préc.</button><b>${employeeAttendanceMonth.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</b><button type="button" id="myAttNext">Suiv. ›</button></div><div id="myAttendanceCalendar" class="att-grid">Chargement…</div><div id="myAttendanceTotals" class="attendance-totals"></div><div class="att-legend"><span>🟩 Présent</span><span>🟥 Absent</span><span>🟧 Demi-journée</span><span>🟨 En retard</span></div><form id="myAttendanceForm" class="admin-supply-form"><h3>Ma présence</h3><label>Date<input type="date" name="work_date" value="${employeeAttendanceSelected}" required></label><label>Statut<select name="status"><option value="">Non saisi</option>${['Présent','Demi-journée','Absent','En retard','Maladie','Repos'].map(v=>'<option>'+v+'</option>').join('')}</select></label><label>Motif<select name="absence_reason"><option value="">Sans motif</option>${['Maladie','Congé','Météo','Autre'].map(v=>'<option>'+v+'</option>').join('')}</select></label><label>Chantier (facultatif)<select name="site_id"><option value="">Non précisé</option>${sites.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}</select></label><button class="primary" type="submit">Enregistrer ma présence</button><div id="myAttendanceNotice"></div></form></section>
  <section class="panel"><h2>Pointage et heures</h2><div id="clockPanel">Chargement du pointage…</div></section>
  ${reportFormHtml()}
+ <section class="panel"><h2>⚠️ Déclarer un problème de chantier</h2><p class="muted">Signale une fuite, une casse, un blocage, un défaut ou un manque de matériel. Le patron pourra suivre et traiter le problème.</p><form id="siteIssueForm" class="admin-supply-form"><label>Chantier<select name="site_id" required><option value="">Choisir un chantier</option>${sites.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}</select></label><label>Type de problème<select name="title"><option>Fuite d’eau</option><option>Casse / détérioration</option><option>Problème technique</option><option>Manque de matériel</option><option>Accès au chantier</option><option>Autre problème</option></select></label><label>Urgence<select name="severity"><option>Normale</option><option>Faible</option><option>Urgente</option></select></label><label>Description précise<textarea name="description" rows="4" required maxlength="3000" placeholder="Décris le problème, l'endroit concerné et ce qui bloque le chantier…"></textarea></label><button class="primary" type="submit">Envoyer la déclaration</button><div id="siteIssueNotice" aria-live="polite"></div></form><h3>Mes déclarations</h3><div id="mySiteIssues">Chargement…</div></section>
+ <section class="panel"><h2>📸 Photos du chantier – Avant / Pendant / Après</h2><p class="muted">Choisis le chantier et l’étape, puis ajoute une ou plusieurs photos. Elles seront visibles dans le dossier du chantier par le patron.</p><form id="sitePhotoForm" class="admin-supply-form"><label>Chantier<select name="site_id" required><option value="">Choisir un chantier</option>${sites.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}</select></label><label>Étape<select name="phase" required><option>Avant</option><option>Pendant</option><option>Après</option></select></label><label>Photos<input name="photos" type="file" accept="image/*" capture="environment" multiple required></label><button class="primary" type="submit">Enregistrer les photos</button><div id="sitePhotoNotice" aria-live="polite"></div></form><h3>Photos déjà enregistrées</h3><div id="mySitePhotos">Choisis un chantier pour voir les photos.</div></section>
  <section class="panel"><h2>📅 Mon planning – mes rendez-vous</h2><p class="muted">Enregistre tes rendez-vous pour organiser ta journée. Toi seul et le patron pourrez voir tes rendez-vous.</p><form id="employeeAppointmentForm" class="admin-supply-form"><label>Objet du rendez-vous<input name="title" required placeholder="Ex. Rendez-vous client / intervention"></label><label>Nom du client<input name="client_name" placeholder="Nom et prénom"></label><div class="inline-form"><label>Téléphone<input name="phone" type="tel" placeholder="06…"></label><label>Date et heure<input name="appointment_at" type="datetime-local" required></label></div><label>Adresse<input name="address" placeholder="Adresse du rendez-vous"></label><label>Notes<textarea name="note" rows="2" placeholder="Informations utiles…"></textarea></label><button class="primary" type="submit">Enregistrer mon rendez-vous</button><div id="employeeAppointmentNotice"></div></form><h3>Mes prochains rendez-vous</h3><div id="employeeAppointmentList">Chargement…</div></section>
  <section class="panel"><h2>Plans du chantier</h2><label>Choisir un chantier<select id="planSite"><option value="">Choisir un chantier</option>${sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><div id="sitePlans">Choisis un chantier pour voir ses plans.</div></section>
  <section class="panel employee-documents"><h2>📁 Mes documents</h2><p class="muted">Tes fiches de paie, contrats et documents personnels. Les documents partagés par l'entreprise sont aussi visibles ici.</p><form id="myDocumentForm"><label>Nom du document<input name="title" required maxlength="120"></label><label>Catégorie<select name="category"><option>Fiche de paie</option><option>Contrat</option><option>Justificatif</option><option>Formation</option><option>Autre</option></select></label><label>Fichier<input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.xls,.xlsx" required></label><button class="primary" type="submit">Déposer mon document</button><div id="myDocumentNotice"></div></form><h3>Mes fichiers</h3><div id="myDocumentList">Chargement…</div></section>
@@ -721,6 +803,8 @@ async function admin(){
  appointmentEmployees=(employees||[]).filter(e=>e.active); const assigned=new Set((assignments||[]).map(a=>a.employee_id+':'+a.site_id)); const payByEmployee=new Map((compensations||[]).map(c=>[c.employee_id,c]));
  shell(`<section class="welcome"><span class="eyebrow">${tr('spaceAdmin')}</span><h1>${tr('dashboard')}</h1><p>${tr('teamSites')}</p></section>
  <section class="stats"><div class="stat"><b>${sites.length}</b><span>${tr('sites')}</span></div><div class="stat"><b>${error?'—':reports.length}</b><span>${tr('reports')}</span></div></section>
+ <section class="panel"><h2>⚠️ Problèmes signalés par les salariés</h2><p class="muted">Consulte les incidents remontés depuis les chantiers et change leur statut.</p><div id="adminSiteIssues">Chargement…</div></section>
+ <section class="panel"><h2>📸 Photos des chantiers – Avant / Pendant / Après</h2><label>Filtrer par chantier<select id="adminSitePhotoFilter"><option value="">Tous les chantiers</option>${sites.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')}</select></label><div id="adminSitePhotos">Chargement…</div></section>
  <section class="panel admin-tasks"><h2>📝 Donner une tâche à un salarié</h2><p class="muted">Le salarié recevra une notification dès l’envoi.</p><form id="assignTaskForm" class="admin-supply-form"><label>Salarié<select name="employee_id" required><option value="">Choisir un salarié</option>${(employees||[]).filter(e=>e.active).map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join('')}</select></label><label>Date à effectuer<input type="date" name="due_date" required value="${new Date(Date.now()+86400000).toLocaleDateString('en-CA')}"></label><label>Tâche à effectuer<input name="title" required maxlength="180" placeholder="Ex. Installer les radiateurs du logement 12"></label><label>Consignes / détails<textarea name="details" rows="3" placeholder="Adresse, matériel, consignes…"></textarea></label><button class="primary" type="submit">Envoyer la tâche</button><div id="taskNotice"></div></form><h3>Suivi des tâches envoyées</h3><div id="adminTaskList">Chargement…</div></section>
  <section class="panel tools-page" data-phone-tools><h2>🧰 Outils</h2><p class="muted">Tous les outils du chantier réunis au même endroit.</p><div class="phone-tools" data-phone-tools><h2>📱 Outils du téléphone et mesures chantier</h2>
 <div class="phone-tool-grid">
