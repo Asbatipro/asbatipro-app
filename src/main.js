@@ -8,6 +8,39 @@ let deferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;const b=document.querySelector('#installApp');if(b)b.hidden=false;});
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;const b=document.querySelector('#installApp');if(b){b.hidden=true;b.textContent='Application installée';}});
 const cfg=window.ASBATIPRO_CONFIG||{}, db=cfg.url&&cfg.anonKey?createClient(cfg.url,cfg.anonKey):null, app=document.querySelector('#app');
+
+/* Création chantier en capture globale : fonctionne même si le panneau admin est rerendu. */
+document.addEventListener('submit',async event=>{
+ const form=event.target;
+ if(!form||form.id!=='siteForm')return;
+ event.preventDefault();event.stopImmediatePropagation();
+ const out=form.querySelector('#notice')||document.querySelector('#notice');
+ const button=form.querySelector('button[type="submit"],button:not([type])');
+ const values=new FormData(form),name=String(values.get('name')||'').trim(),city=String(values.get('city')||'').trim();
+ if(!out){alert('Zone de message introuvable. Recharge la page et réessaie.');return;}
+ if(!name){out.className='notice error';out.textContent='Saisis le nom du chantier.';return;}
+ if(!db){out.className='notice error';out.textContent='Connexion à la base de données indisponible.';return;}
+ if(button){button.disabled=true;button.textContent='Création…';}
+ out.className='notice';out.textContent='Enregistrement du chantier…';
+ try{
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!sessionData?.session?.user?.id)throw new Error('Session expirée. Déconnecte-toi puis reconnecte-toi.');
+  const {data:created,error}=await db.from('sites').insert({name,city:city||null}).select('id,name').single();
+  if(error)throw error;
+  if(!created?.id)throw new Error('La base n’a pas confirmé la création.');
+  form.reset();
+  out.className='notice';out.textContent='Chantier « '+created.name+' » créé avec succès.';
+  await refresh();
+ }catch(error){
+  console.error('AS BatiPro – création chantier',error);
+  out.className='notice error';
+  out.textContent='Échec de création : '+(error?.message||String(error));
+ }finally{
+  if(button){button.disabled=false;button.textContent='Créer le chantier';}
+ }
+},true);
+
 const TASKS=["Pose évier","Pose douche","Pose baignoire","Pose lavabo standard","Pose lavabo avec meuble vasque","Pose WC","Pose WC Geberit","Pose lave-mains","Pose LL (lave-linge)","Pose LV (lave-vaisselle)","Pose robinetterie","Pose vanne","Réseau gaz / raccordement gaz","Terre","Multicouche","Cuivre","PER","PVC","Fonte","Colonne eau froide","Colonne eau chaude","Chute PVC","Cabine de douche","Tablier de baignoire","Tête thermostatique + robinet","Pose radiateur","Purge radiateur","Colonne chauffage acier noir","Colonne chauffage","Sèche-serviette","Ballon d’eau chaude","Chaudière","Pompe à chaleur","Sous-station","Caisson VMC collectif","Caisson VMC individuel","Gaines VMC","Bouche VMC","Entrée d’air","Raccordement VMC","Essais et réglages VMC"];
 const TASK_GROUPS=[{title:'PLOMBERIE',items:TASKS.slice(0,23)},{title:'CHAUFFAGE',items:TASKS.slice(23,33)},{title:'VMC',items:TASKS.slice(33)}];
 const UNITS=['ML','unité','m²','forfait'];
