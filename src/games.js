@@ -47,7 +47,7 @@ const ADVANCED={
   {q:'Un siphon se désamorce et des odeurs remontent. Quel point vérifier ?',a:['La ventilation de la chute et la configuration de l’évacuation','La température du radiateur','Le diamètre du câble électrique'],ok:0},
   {q:'Un groupe de sécurité de ballon goutte pendant la chauffe. Quelle explication est généralement normale ?',a:['La dilatation de l’eau provoque une évacuation pendant la chauffe','Le ballon est forcément percé','La VMC aspire l’eau'],ok:0},
   {q:'Un débit faible touche tous les points d’eau froide. Quelle vérification est prioritaire ?',a:['Vanne générale, filtre et pression d’alimentation','Changer tous les mousseurs immédiatement','Augmenter la température ECS'],ok:0},
-  {q:'Après intervention, quelle méthode valide le mieux l’étanchéité ?',a:['Essai adapté au réseau, inspection des assemblages et traçabilité','Un simple coup d’œil de loin','Attendre que le client signale une fuite'],ok:0}
+  {q:'Après intervention, quelle méthode valide le mieux l’étanchéité ?',a:['Essai adapté au réseau, inspection des assemblages et traçabilité','Un simple coup d’œil de loin','Attendre que le client signale une fuite'],ok:0},
   {q:"Un robinet d’arrêt est difficile à manœuvrer après plusieurs années. Quelle action est adaptée ?",a:["Identifier le modèle et l’état, isoler le réseau si nécessaire puis remplacer l’organe défectueux","Forcer jusqu’à casser la tige","Pulvériser un produit non compatible dans l’eau"],ok:0},
   {q:"Une installation présente une pression statique correcte mais un débit très faible en usage. Quelle piste examiner ?",a:["Une restriction, un filtre colmaté ou une perte de charge excessive","Un vase d’expansion chauffage trop grand uniquement","Une bouche VMC trop ouverte"],ok:0},
   {q:"Après remplacement d’un ballon, l’eau chaude présente des variations anormales. Quel contrôle est pertinent ?",a:["Vérifier raccordements, réglage, mitigeur éventuel et fonctionnement selon notice","Augmenter sans limite la consigne","Fermer l’arrivée d’eau froide"],ok:0},
@@ -62,7 +62,7 @@ const ADVANCED={
   {q:'Avant de remplacer un circulateur, que faut-il contrôler ?',a:['Alimentation, commande, vannes, présence d’air et blocage éventuel','Uniquement la couleur du boîtier','La bouche VMC la plus proche'],ok:0},
   {q:'Pourquoi installer un pot à boues sur un circuit chauffage ?',a:['Retenir les particules et protéger les équipements','Augmenter la dureté de l’eau','Remplacer le vase d’expansion'],ok:0},
   {q:'Un radiateur est chaud en entrée et froid en sortie avec faible circulation. Quel contrôle est utile ?',a:['Vérifier l’ouverture des vannes, le réglage et l’embouage possible','Remplacer systématiquement la chaudière','Augmenter la vitesse sans diagnostic'],ok:0},
-  {q:'Après remplissage d’un circuit chauffage, quelle opération est essentielle ?',a:['Purger l’air, remettre en pression selon prescriptions et vérifier l’étanchéité','Laisser les purgeurs ouverts en permanence','Vidanger immédiatement'],ok:0}
+  {q:'Après remplissage d’un circuit chauffage, quelle opération est essentielle ?',a:['Purger l’air, remettre en pression selon prescriptions et vérifier l’étanchéité','Laisser les purgeurs ouverts en permanence','Vidanger immédiatement'],ok:0},
   {q:"Un radiateur chauffe mal après remplacement de la tête thermostatique. Que contrôler ?",a:["Le pointeau, le corps de vanne, le sens de montage et le débit","La bouche d’extraction cuisine","Le siphon du lavabo"],ok:0},
   {q:"Quel risque peut provoquer un vase d’expansion sous-gonflé ou défaillant ?",a:["Des variations de pression importantes et des rejets par la soupape","Une hausse du débit VMC","Une baisse de pression du réseau incendie uniquement"],ok:0},
   {q:"Pourquoi installer un filtre ou pot à boues selon la conception du circuit ?",a:["Limiter les particules qui peuvent encrasser les échangeurs et organes","Augmenter le pH sans contrôle","Remplacer le circulateur"],ok:0},
@@ -77,7 +77,7 @@ const ADVANCED={
   {q:'Pourquoi équilibrer un réseau VMC collectif ?',a:['Pour répartir les débits conformément aux objectifs de ventilation','Pour rendre toutes les bouches totalement fermées','Pour augmenter la pression d’eau'],ok:0},
   {q:'Une bouche aspire très peu malgré un caisson en marche. Que vérifier ?',a:['Obstruction, réseau, fuites, réglage et sens de rotation selon matériel','Changer la bouche sans diagnostic','Boucher les entrées d’air'],ok:0},
   {q:'Quel est le rôle d’une entrée d’air dans une installation simple flux ?',a:['Permettre l’arrivée d’air neuf dans les pièces principales','Évacuer les eaux usées','Alimenter le chauffage'],ok:0},
-  {q:'Après nettoyage du réseau, quelle vérification terminer ?',a:['Mesurer les débits et vérifier le fonctionnement de chaque bouche','Peindre les conduits','Fermer les entrées d’air'],ok:0}
+  {q:'Après nettoyage du réseau, quelle vérification terminer ?',a:['Mesurer les débits et vérifier le fonctionnement de chaque bouche','Peindre les conduits','Fermer les entrées d’air'],ok:0},
   {q:"Une bouche est raccordée à une gaine de diamètre inadapté. Quel effet est possible ?",a:["Débit perturbé, pertes de charge et bruit","Augmentation garantie du rendement","Aucun effet sur l’installation"],ok:0},
   {q:"Pourquoi éviter les coudes serrés et écrasements de gaine ?",a:["Ils augmentent les pertes de charge et peuvent dégrader le débit","Ils réduisent toujours le bruit","Ils remplacent les réglages"],ok:0},
   {q:"Après changement du caisson, le sens de rotation ou le raccordement doit être vérifié. Pourquoi ?",a:["Pour garantir le fonctionnement prévu et le débit d’extraction","Pour modifier la pression sanitaire","Pour chauffer l’air extrait"],ok:0},
@@ -92,7 +92,7 @@ const ADVANCED={
   {q:'Un appareil consomme 2 litres par minute pendant 15 minutes. Quel volume est utilisé ?',a:['30 litres','17 litres','150 litres'],ok:0},
   {q:'Un réseau doit évacuer 90 m³/h répartis également sur 3 bouches. Quel débit moyen par bouche ?',a:['30 m³/h','45 m³/h','270 m³/h'],ok:0},
   {q:'Une fuite perd 0,5 litre par minute. Quelle perte en une heure ?',a:['30 litres','5 litres','15 litres'],ok:0},
-  {q:'Un débit de 600 litres par heure équivaut à combien de litres par minute ?',a:['10 L/min','60 L/min','100 L/min'],ok:0}
+  {q:'Un débit de 600 litres par heure équivaut à combien de litres par minute ?',a:['10 L/min','60 L/min','100 L/min'],ok:0},
   {q:"Un réseau extrait 420 m³/h sur 6 bouches identiques. Quel débit moyen par bouche ?",a:["70 m³/h","60 m³/h","84 m³/h"],ok:0},
   {q:"Un local de 8 m × 5 m × 2,5 m a quel volume ?",a:["100 m³","40 m³","80 m³"],ok:0},
   {q:"Une fuite de 1,5 L/min persiste pendant 20 minutes. Quelle quantité s’écoule ?",a:["30 litres","21,5 litres","45 litres"],ok:0},
@@ -107,7 +107,7 @@ const ADVANCED={
   {q:'Une livraison de matériel est incomplète. Quelle action évite un blocage ?',a:['Identifier les manquants, prévenir le responsable et organiser la suite','Dissimuler le manque','Installer une pièce non compatible'],ok:0},
   {q:'Deux corps d’état doivent intervenir dans la même zone. Que faire ?',a:['Coordonner l’ordre d’intervention et sécuriser la zone','Les laisser travailler simultanément sans échange','Bloquer les accès sans prévenir'],ok:0},
   {q:'Quel élément doit figurer dans un bon compte rendu journalier ?',a:['Travaux réalisés, quantités, réserves, photos utiles et besoins','Seulement le prénom du salarié','Uniquement l’heure de départ'],ok:0},
-  {q:'Une réserve est constatée à la réception. Quelle est la bonne pratique ?',a:['La décrire précisément, la localiser et suivre sa levée','La supprimer du compte rendu','Dire oralement que tout est terminé'],ok:0}
+  {q:'Une réserve est constatée à la réception. Quelle est la bonne pratique ?',a:['La décrire précisément, la localiser et suivre sa levée','La supprimer du compte rendu','Dire oralement que tout est terminé'],ok:0},
   {q:"Une zone de travail est occupée par plusieurs entreprises. Quelle mesure est prioritaire avant une intervention en hauteur ?",a:["Coordonner les interventions, baliser la zone et vérifier les protections collectives","Commencer sans prévenir les autres équipes","Retirer les protections pour gagner du temps"],ok:0},
   {q:"Un équipement livré ne correspond pas à la référence validée. Que faire ?",a:["Mettre en attente, vérifier la conformité et obtenir une validation avant pose","Le poser en adaptant les raccords au hasard","Jeter l’emballage et ne rien signaler"],ok:0},
   {q:"Une réservation technique est trop petite pour le réseau prévu. Quelle démarche adopter ?",a:["Faire constater l’écart et obtenir une solution validée avant modification","Forcer le passage et abîmer l’isolant","Couper une armature sans autorisation"],ok:0},
