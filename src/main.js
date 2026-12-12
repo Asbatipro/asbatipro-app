@@ -569,7 +569,7 @@ async function enablePushNotifications(){
  }catch(err){step('Échec : '+(err.message||'erreur inconnue')+'. Envoie une capture de ce message.');}
  finally{if(button)button.disabled=false;}
 }
-async function sendPushNotification(eventType,recordId,targetUserId,title,message,url){if(!targetUserId)return;try{const {data,error}=await db.functions.invoke('push-notify',{body:{action:'send',eventType,recordId,targetUserId,title,message,url:url||'./'}});if(error)console.warn('Push AS BatiPro non envoyé:',error.message);else if(data?.error)console.warn('Push AS BatiPro:',data.error);}catch(err){console.warn('Push AS BatiPro:',err);}}
+async function sendPushNotification(eventType,recordId,targetUserId,title,message,url){if(!targetUserId)return {ok:false,error:'Destinataire manquant'};try{const {data,error}=await db.functions.invoke('push-notify',{body:{action:'send',eventType,recordId,targetUserId,title,message,url:url||'./'}});if(error){let detail=error.message||'Erreur serveur';try{const payload=await error.context?.json?.();if(payload?.error)detail=payload.error;}catch(_){}console.warn('Push AS BatiPro non envoyé:',detail);return {ok:false,error:detail};}if(data?.error)return {ok:false,error:data.error};return {ok:true,sent:Number(data?.sent||0)};}catch(err){const detail=err?.message||String(err);console.warn('Push AS BatiPro:',detail);return {ok:false,error:detail};}}
 async function loadNotifications(){
  if(!db||!user)return;
  const box=document.querySelector('#notifItems'),count=document.querySelector('#notifCount'),summary=document.querySelector('#notifSummary');if(!box)return;
@@ -891,8 +891,8 @@ async function setupMessaging(){
   const {data:messageId,error}=await db.rpc('send_chat_message',{p_recipient_id:contact.kind==='group'?null:contact.id,p_group_id:contact.kind==='group'?contact.id:null,p_body:body});
   if(error){noticeBox.textContent='Message non envoyé : '+error.message;send.disabled=false;input.disabled=false;return;}
   const sentMessage={id:messageId};
-  if(contact.kind==='direct')await sendPushNotification('message',sentMessage.id,contact.id,'Nouveau message – AS BatiPro',body,'./?open=messages');
-  input.value='';noticeBox.textContent='';input.disabled=false;send.disabled=false;input.focus();await loadThread();
+  let pushResult=null;if(contact.kind==='direct')pushResult=await sendPushNotification('message',sentMessage.id,contact.id,'Nouveau message – AS BatiPro',body,'./?open=messages');
+  input.value='';noticeBox.textContent=contact.kind==='direct'?(pushResult?.ok?(pushResult.sent>0?'Message envoyé · alerte push envoyée.':'Message envoyé · aucune alerte push : le destinataire doit activer les alertes sur son téléphone.'):'Message envoyé, mais alerte non envoyée : '+(pushResult?.error||'erreur inconnue')):'';input.disabled=false;send.disabled=false;input.focus();await loadThread();
  }
  form?.addEventListener('submit',async e=>{e.preventDefault();await sendMessage();});
  input?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
