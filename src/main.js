@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import './config.js';
 import './style.css';
 import './games.css';
-import { setupGames } from './games.js';
+import { setupGames, setupChampionBanner } from './games.js';
 
 let deferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;const b=document.querySelector('#installApp');if(b)b.hidden=false;});
@@ -84,6 +84,7 @@ function setupToolHub(){
  document.querySelectorAll('.tools-page').forEach(root=>{
   if(root.dataset.hubReady)return;
   root.dataset.hubReady='1';root.setAttribute('data-phone-tools','');
+  setupChampionBanner(root,db);
   const grid=root.querySelector('.phone-tool-grid');
   if(grid&&!root.querySelector('[data-games-panel]')){const gameCard=document.createElement('article');gameCard.className='phone-tool';gameCard.dataset.gamesPanel='1';gameCard.innerHTML='<h3>🎮 Jeux du plombier</h3>';grid.append(gameCard);setupGames(gameCard,db,profile);}
   const tools=grid?[...grid.querySelectorAll(':scope > .phone-tool')]:[];
