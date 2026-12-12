@@ -237,9 +237,54 @@ const VMC_BANK=[
 {q:'Le débit mesuré à une bouche est instable pendant la journée. Quelle démarche permet de conclure ?',a:['Répéter les mesures dans des conditions définies et vérifier régulation, vent et autres extractions','Retenir la valeur la plus élevée','Modifier le diamètre sans relevé'],ok:0},
 {q:'Un réseau VMC collectif a été modifié sans mise à jour des plans. Que doit faire le responsable ?',a:['Relever les modifications réelles, vérifier leur conformité et actualiser les plans de récolement','Conserver les plans initiaux comme s’ils étaient exacts','Supprimer les repères des conduits'],ok:0}
 ];
+// Variantes de cas : 20 problèmes techniques distincts par métier, croisés avec 25 conditions de chantier.
+const CASE_CONDITIONS=[
+ 'lors d’un essai avant fermeture des cloisons',
+ 'après une intervention de maintenance',
+ 'sur le dernier étage d’un immeuble collectif',
+ 'au sous-sol, à proximité du local technique',
+ 'pendant un pic de consommation simultanée',
+ 'après une modification du réseau existant',
+ 'avec un accès limité aux organes de réglage',
+ 'alors que le client demande une remise en service rapide',
+ 'après un premier contrôle contradictoire',
+ 'avec des plans qui ne reflètent pas toutes les modifications',
+ 'dans une zone occupée qui ne peut pas être coupée longtemps',
+ 'après le remplacement d’un équipement',
+ 'avec plusieurs anomalies constatées le même jour',
+ 'avant la réception d’une tranche de logements',
+ 'lorsque l’installation fonctionne à charge partielle',
+ 'après une période d’arrêt prolongée',
+ 'avec une équipe qui n’a pas réalisé la pose initiale',
+ 'alors que les mesures varient selon les heures',
+ 'dans une gaine technique difficile d’accès',
+ 'après un dégât des eaux signalé par le client',
+ 'lors d’une mise en service avec plusieurs entreprises présentes',
+ 'après livraison d’un matériel de référence différente',
+ 'alors que les essais précédents n’ont pas été consignés',
+ 'avec une contrainte de bruit dans les logements voisins',
+ 'avant le passage du bureau de contrôle'
+];
+const TRAP_PREFIXES=[
+ 'Question piège : ne confonds pas le symptôme avec sa cause.',
+ 'Attention au piège : une mesure à l’arrêt ne suffit pas toujours.',
+ 'Cas expert : plusieurs causes sont possibles, mais une vérification doit venir en premier.',
+ 'Attention : ne neutralise jamais un organe de sécurité pour gagner du temps.',
+ 'Question piège : choisis une action vérifiable et traçable, pas une supposition.'
+];
+const expandExpertBank=(base,label)=>base.flatMap((item,index)=>CASE_CONDITIONS.map((condition,variant)=>{
+ const q=(variant%5===0?TRAP_PREFIXES[(index+variant)%TRAP_PREFIXES.length]+' ':'')+label+' — '+item.q+' Contexte : '+condition+'. Quelle démarche retiens-tu ?';
+ return {q,a:[...item.a],ok:item.ok};
+}));
+const SANITARY_500=expandExpertBank(SANITARY_BANK,'Sanitaire');
+const HEATING_500=expandExpertBank(HEATING_BANK,'Chauffage');
+const VMC_500=expandExpertBank(VMC_BANK,'VMC');
+const MANAGEMENT_500=expandExpertBank(MANAGEMENT_QUESTIONS.slice(0,20),'Gestion de chantier');
+const DIAGNOSTIC_500=expandExpertBank(ALL_QUESTIONS.filter((q,i)=>i<20),'Diagnostic plomberie');
+const QUIZ_500=[...SANITARY_500.slice(0,170),...HEATING_500.slice(0,165),...VMC_500.slice(0,165)];
 const CALC_BANK=Array.from({length:1000},(_,i)=>{const n=i+1,flow=((n*7)%97+3),minutes=((n*11)%53+5),total=flow*minutes;return {q:'Exercice de débit n°'+n+' : un débit de '+flow+' L/min est maintenu pendant '+minutes+' minutes. Quel volume est écoulé ?',a:[total+' litres',(total+flow)+' litres',Math.max(1,total-flow)+' litres'],ok:0};});
-const MANAGEMENT_BANK=MANAGEMENT_QUESTIONS;
-const MIXED_BANK=[...SANITARY_BANK,...HEATING_BANK,...VMC_BANK,...MANAGEMENT_BANK];
+const MANAGEMENT_BANK=MANAGEMENT_500;
+const MIXED_BANK=QUIZ_500;
 const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
 const ALL_QUESTIONS=[...QUESTIONS,...BATH,...Object.values(ADVANCED).flat(),...SANITARY_BANK,...HEATING_BANK,...VMC_BANK,...MANAGEMENT_BANK,...CALC_BANK];
 const questionKey=q=>q.q;
@@ -264,7 +309,7 @@ export function setupGames(root,db,profile){
  function playPipes(){const target=Array.from({length:7},(_,i)=>i===0?0:i===6?2:Math.floor(Math.random()*4)),orient=target.map(()=>Math.floor(Math.random()*4));gameState={target,orient,moves:0};const draw=()=>stageMsg('<h4>🔧 Raccorde les tuyaux</h4><p>Appuie sur chaque tuyau pour le tourner. Aligne les 7 pièces pour laisser passer l’eau.</p><div class="as-pipe-row">'+orient.map((o,i)=>'<button type="button" class="as-pipe-piece" data-pipe="'+i+'" style="--turn:'+o*90+'deg"><span>'+(i%2===0?'└':'─')+'</span></button>').join('')+'</div><div class="as-game-hint">Déplacements : '+gameState.moves+'</div><button type="button" class="secondary" data-game-back>Abandonner</button>');draw();}
  function playLeak(){const leak=Math.floor(Math.random()*20);gameState={leak,tries:0,found:false};stageMsg('<h4>💧 Trouve la fuite</h4><p>Une seule case cache la fuite. Trouve-la en 3 essais maximum !</p><div class="as-leak-grid">'+Array.from({length:20},(_,i)=>'<button type="button" data-leak="'+i+'">🚰</button>').join('')+'</div><p class="as-game-hint" data-leak-hint>Essais restants : 3</p><button type="button" class="secondary" data-game-back>Abandonner</button>');}
  function playMemory(){const icons=shuffle(['🔧','🔩','🚿','🪠','🔩','🚰','🧰','🪠','🚰','🔧','🚿','🧰','🔨','🧲','🔧','🔨']);gameState={icons,open:[],matched:[],moves:0,locked:false};const draw=()=>stageMsg('<h4>🧠 Mémoire du plombier</h4><p>Retrouve les 8 paires d’outils.</p><div class="as-memory-grid">'+icons.map((v,i)=>'<button type="button" data-memory="'+i+'" '+(gameState.matched.includes(i)?'disabled':'')+'>'+(gameState.open.includes(i)||gameState.matched.includes(i)?v:'?')+'</button>').join('')+'</div><p class="as-game-hint">Paires : '+gameState.matched.length/2+'/8 · Coups : '+gameState.moves+'</p><button type="button" class="secondary" data-game-back>Abandonner</button>');draw();}
- function playQuestions(questions,id){const count=(ADVANCED[id]||id==='pipes')?7:5;const pool=id==='pipes'?MANAGEMENT_QUESTIONS:id==='heating'?HEATING_BANK:id==='vmc_expert'?VMC_BANK:id==='flow_calc'?CALC_BANK:['diagnostic','bathroom','quiz'].includes(id)?SANITARY_BANK:id==='site_master'?MANAGEMENT_QUESTIONS:id==='quiz'?MIXED_BANK:ALL_QUESTIONS;let seen=readSeen(id,profile?.id);let available=pool.filter(q=>!seen.includes(questionKey(q)));if(available.length<count){seen=[];available=pool.slice();}const picked=shuffle(available).slice(0,count);writeSeen(id,[...seen,...picked.map(questionKey)],profile?.id);gameState={questions:picked,index:0,score:0,correct:0,wrong:0};drawQuestion();}
+ function playQuestions(questions,id){const count=(ADVANCED[id]||id==='pipes')?7:5;const pool=id==='pipes'?MANAGEMENT_500:id==='heating'?HEATING_500:id==='vmc_expert'?VMC_500:id==='flow_calc'?CALC_BANK:['diagnostic','bathroom'].includes(id)?DIAGNOSTIC_500:id==='quiz'?MIXED_BANK:id==='site_master'?MANAGEMENT_500:id==='quiz'?MIXED_BANK:ALL_QUESTIONS;let seen=readSeen(id,profile?.id);let available=pool.filter(q=>!seen.includes(questionKey(q)));if(available.length<count){seen=[];available=pool.slice();}const picked=shuffle(available).slice(0,count);writeSeen(id,[...seen,...picked.map(questionKey)],profile?.id);gameState={questions:picked,index:0,score:0,correct:0,wrong:0};drawQuestion();}
  function advanceQuestion(){if(!gameState)return;gameState.index++;if(gameState.index>=gameState.questions.length){save(currentGame,gameState.score);return;}drawQuestion();}
  function startQuestionClock(){let remaining=30;const time=$('[data-question-time]'),bar=$('[data-question-bar]');const paint=()=>{if(time)time.textContent=remaining+' s';if(bar)bar.style.width=(remaining/30*100)+'%';};paint();questionTimer=setInterval(()=>{remaining--;paint();if(remaining<=0){clearQuestionClocks();questionLocked=true;stage.querySelectorAll('[data-answer]').forEach(x=>x.disabled=true);const note=stage.querySelector('[data-question-message]');if(note)note.textContent='Temps écoulé ! 0 point pour cette question.';advanceTimeout=setTimeout(()=>{advanceTimeout=null;advanceQuestion();},850);}},1000);}
  function drawQuestion(){clearQuestionClocks();questionLocked=false;const raw=gameState.questions[gameState.index];const choices=shuffle(raw.a.map((text,index)=>({text,correct:index===raw.ok})));const q={...raw,a:choices.map(x=>x.text),ok:choices.findIndex(x=>x.correct)};gameState.currentQuestion=q;const id=currentGame;const titles={pipes:'🏗️ Gestionnaire de chantier expert',diagnostic:'🕵️ Diagnostic de panne expert',heating:'🔥 Défi chauffage',vmc_expert:'🌬️ Expert VMC',flow_calc:'📐 Calculs de débit',site_master:'🏗️ Chef de chantier'};const total=gameState.questions.length;stageMsg('<h4>'+(titles[id]||(id==='quiz'?'🧰 Quiz plomberie':'🚿 Répare la salle de bain'))+'</h4><p class="as-game-hint">Question '+(gameState.index+1)+'/'+total+'</p><div class="as-question-clock"><div><strong data-question-time>30 s</strong><span> pour répondre</span></div><div class="as-question-track"><i data-question-bar></i></div></div><h4>'+q.q+'</h4><div class="as-answer-list">'+q.a.map((a,i)=>'<button type="button" data-answer="'+i+'">'+safe(a)+'</button>').join('')+'</div><p class="as-game-hint">Score : '+gameState.score+' points · Bonnes réponses : '+gameState.correct+' · Erreurs : '+gameState.wrong+'</p><p class="as-question-message" data-question-message aria-live="polite"></p><button type="button" class="secondary" data-game-back>Quitter</button>');startQuestionClock();}
