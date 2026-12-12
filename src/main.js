@@ -15,7 +15,7 @@ function openOfflineDB(){return new Promise((resolve,reject)=>{const req=indexed
 async function queueOffline(item){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=d.transaction('queue','readwrite');tx.objectStore('queue').put(item);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
 async function readOfflineQueue(){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const q=d.transaction('queue').objectStore('queue').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});}
 async function removeOfflineItem(id){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=d.transaction('queue','readwrite');tx.objectStore('queue').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
-async function notifyAdminsOfIssue(issueId,siteId,title,description){try{const [{data:admins},{data:site}]=await Promise.all([db.from('profiles').select('id,full_name,phone').eq('role','admin').eq('active',true),db.from('sites').select('name').eq('id',siteId).maybeSingle()]);for(const a of admins||[])sendPushNotification('issue',issueId,a.id,'Problème signalé sur chantier',((site?.name||'Chantier')+' · '+title+' : '+description).slice(0,240),'./');}catch(e){console.warn('Notification problème non envoyée',e);}}
+async function notifyAdminsOfIssue(issueId,siteId,title,description){try{const [{data:admins},{data:site}]=await Promise.all([db.from('profiles').select('id,full_name,phone').eq('role','admin').eq('active',true),db.from('sites').select('name').eq('id',siteId).maybeSingle()]);for(const a of admins||[])sendPushNotification('issue',issueId,a.id,'Problème signalé sur chantier',((site?.name||'Chantier')+' · '+title+' : '+description).slice(0,240),'./');const target=(admins||[]).find(a=>a.phone);if(target)openWhatsApp(target.phone,'AS BatiPro – Problème signalé sur chantier\\n'+(site?.name||'Chantier')+'\\n'+title+' : '+description);}catch(e){console.warn('Notification problème non envoyée',e);}}
 async function syncOfflineQueue(){
  if(!db||!navigator.onLine||!user)return;
  let queue=[];try{queue=await readOfflineQueue();}catch(e){console.warn('File hors connexion',e);return;}
@@ -27,7 +27,7 @@ async function syncOfflineQueue(){
     const {data:created,error}=await db.from('daily_reports').insert({employee_id:p.employee_id,site_id:p.site_id,attendance_id:att.data.id,work_date:p.work_date,building:p.building||null,unit_number:p.unit_number||null,comment:p.comment||null}).select().single();if(error)throw error;
     if(item.tasks?.length){const rows=item.tasks.map(t=>({...t,report_id:created.id}));const tx=await db.from('report_tasks').insert(rows);if(tx.error)throw tx.error;}
     for(const media of (item.files||[])){const path=user.id+'/'+created.id+'/'+crypto.randomUUID()+'-'+media.name.replace(/[^\w.-]/g,'_');const up=await db.storage.from('chantier-photos').upload(path,media.blob,{contentType:media.type,upsert:false});if(up.error)throw up.error;const saved=await db.from('report_photos').insert({report_id:created.id,employee_id:user.id,storage_path:path,file_name:media.name,media_type:media.type.startsWith('video/')?'video':'photo'});if(saved.error)throw saved.error;}
-    const {data:admins}=await db.from('profiles').select('id').eq('role','admin').eq('active',true);for(const a of admins||[])await sendPushNotification('daily_report',created.id,a.id,'Nouveau rapport de chantier','Un compte rendu hors connexion vient d’être synchronisé.','./?open=reports');
+    const {data:admins}=await db.from('profiles').select('id,phone').eq('role','admin').eq('active',true);for(const a of admins||[])await sendPushNotification('daily_report',created.id,a.id,'Nouveau rapport de chantier','Un compte rendu hors connexion vient d’être synchronisé.','./?open=reports');
    }else if(item.kind==='issue'){
     const {data:created,error}=await db.from('site_issues').insert(item.payload).select('id').single();if(error)throw error;await notifyAdminsOfIssue(created.id,item.payload.site_id,item.payload.title,item.payload.description);
    }else if(item.kind==='photo'){
@@ -200,7 +200,7 @@ window.asBatiProOpenReport=async function(button){
   const {data:r,error}=await db.from('daily_reports').select('*').eq('id',id).maybeSingle();
   if(error)throw error;if(!r)throw new Error('Rapport introuvable ou accès refusé.');
   const [emp,site,tasks,media,att]=await Promise.all([
-   db.from('profiles').select('full_name').eq('id',r.employee_id).maybeSingle(),
+   db.from('profiles').select('full_name,phone').eq('id',r.employee_id).maybeSingle(),
    db.from('sites').select('name').eq('id',r.site_id).maybeSingle(),
    db.from('report_tasks').select('*').eq('report_id',id),
    db.from('report_photos').select('*').eq('report_id',id),
@@ -1191,7 +1191,7 @@ document.querySelectorAll('.site-archive').forEach(btn=>btn.addEventListener('cl
    if(media.length){for(const m of media){let url=null;for(const bucket of ['chantier-photos','report-photos','daily-reports']){const signed=await db.storage.from(bucket).createSignedUrl(m.storage_path,3600);if(!signed.error&&signed.data?.signedUrl){url=signed.data.signedUrl;break;}}if(url){const isVideo=(m.media_type||'').toLowerCase()==='video'||/\.(mp4|mov|webm|m4v)$/i.test(m.file_name||'');html+=isVideo?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ '+esc(m.file_name||'Voir la vidéo')+'</a></p>':'<a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" src="'+url+'" alt="'+esc(m.file_name||'Photo')+'"></a>';}else html+='<p>Fichier inaccessible : '+esc(m.file_name||'pièce jointe')+'</p>';}}
    else html+='<p>Aucune photo ou vidéo jointe.</p>';
    html+='<h4>Commentaire du salarié</h4><p>'+esc(r.comment||'Aucun commentaire.').replace(/\n/g,'<br>')+'</p>';
-   html+='</div><div class="report-export-actions"><button type="button" class="primary" data-report-print>📄 Imprimer / enregistrer en PDF</button></div>';box.innerHTML=html;box.dataset.loaded='1';btn.textContent='Masquer le rapport';
+   html+='</div><div class="report-export-actions"><button type="button" class="primary" data-report-print>📄 Imprimer / enregistrer en PDF</button>'+(employee?.phone?'<button type="button" class="secondary" data-report-whatsapp>Envoyer le rapport sur WhatsApp</button>':'')+'</div>';box.innerHTML=html;box.dataset.loaded='1';btn.textContent='Masquer le rapport';box.querySelector('[data-report-whatsapp]')?.addEventListener('click',()=>openWhatsApp(employee.phone,'AS BatiPro – Rapport journalier du '+new Date(r.work_date+'T12:00:00').toLocaleDateString('fr-FR')+'\\nChantier : '+(site?.name||'Non précisé')+'\\nBâtiment : '+(r.building||'—')+' · Logement : '+(r.unit_number||'—')+'\\nCommentaire : '+(r.comment||'Voir le rapport complet dans AS BatiPro')));
    box.querySelector('[data-report-print]')?.addEventListener('click',()=>{
     const printable=box.querySelector('.report-detail-card');if(!printable)return;
     const w=window.open('','_blank');if(!w){alert('Autorise les fenêtres pop-up pour imprimer la fiche.');return;}
