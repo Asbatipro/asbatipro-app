@@ -260,6 +260,7 @@ function reportFormHtml(){
  <label>${tr('site')}<select name="site" required><option value="">${tr('choose')}</option>${sites.map(s=>`<option value="${s.id}">${esc(s.name)} – ${esc(s.city||'')}</option>`).join('')}</select></label>
  <div class="inline-form"><label>Bâtiment<input name="building" placeholder="Ex. A"></label><label>Numéro de logement<input name="unit_number" placeholder="Ex. 95"></label></div>
  <fieldset><legend>${tr('attendance')}</legend><div class="choices">${['present','absent','late','leave','justified'].map((k,i)=>`<label class="choice"><input type="radio" name="attendance" value="${['Présent','Absent','En retard','Congé','Absence justifiée'][i]}" ${i===0?'checked':''}>${tr(k)}</label>`).join('')}</div></fieldset>
+ <div class="inline-form"><label>Minutes de retard<input name="delay_minutes" type="number" min="0" max="1440" value="0"></label><label>Motif du retard<input name="delay_reason" maxlength="300" placeholder="Facultatif"></label></div>
  <h3>${tr('work')}</h3>${TASK_GROUPS.map(group=>`<section class="task-category"><h4>${group.title}</h4><div class="task-list">${group.items.map(t=>{const i=TASKS.indexOf(t);return `<div class="task"><label><input type="checkbox" name="t${i}"> ${t}</label><input name="q${i}" type="number" min="0" step=".01" placeholder="${tr('quantity')}"><select name="u${i}">${tr('units').map(u=>`<option>${u}</option>`).join('')}</select></div>`;}).join('')}</div></section>`).join('')}
  <div class="inline-form"><label>Étape des photos<select name="photo_phase"><option value="avant">Avant travaux</option><option value="pendant" selected>Pendant travaux</option><option value="apres">Après travaux</option></select></label><label>Photos et vidéos du logement<input id="mediaFiles" type="file" accept="image/*,video/*" multiple></label></div>
  <label>${tr('comment')}<textarea name="comment" placeholder="Ex. Aujourd'hui, j'ai posé la douche, le lavabo et les toilettes."></textarea></label>
@@ -338,7 +339,7 @@ async function send(e){
  const uploaded=[];
  try{
   notice('Enregistrement du rapport…');
-  const a=await db.from('attendance').upsert({employee_id:user.id,site_id:site,work_date:date,status:f.get('attendance')},{onConflict:'employee_id,work_date'}).select().single();if(a.error)throw a.error;
+  const a=await db.from('attendance').upsert({employee_id:user.id,site_id:site,work_date:date,status:f.get('attendance'),delay_minutes:f.get('attendance')==='En retard'?Number(f.get('delay_minutes')||0):0,delay_reason:f.get('attendance')==='En retard'?(f.get('delay_reason')||null):null},{onConflict:'employee_id,work_date'}).select().single();if(a.error)throw a.error;
   const r=await db.from('daily_reports').insert({employee_id:user.id,site_id:site,attendance_id:a.data.id,work_date:date,building:f.get('building')||null,unit_number:f.get('unit_number')||null,comment:f.get('comment')||null}).select().single();if(r.error)throw r.error;
   const tasks=selectedTasks.map(t=>({...t,report_id:r.data.id}));
   if(tasks.length){const x=await db.from('report_tasks').insert(tasks);if(x.error)throw x.error;}
