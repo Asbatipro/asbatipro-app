@@ -404,7 +404,7 @@ function setupAppNavigation(){
  if(profile?.role!=='admin'){
   const cardOrder=[
    p=>/calendrier de présence/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
-   p=>/compte rendu journalier/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
+   p=>/(compte rendu journalier|rapport journalier)/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
    p=>/mes tâches/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
    p=>/messages avec le patron/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
    p=>/mon planning/i.test(p.querySelector('h1,h2,h3')?.textContent||''),
