@@ -9,102 +9,67 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;const b=document.querySelector('#installApp');if(b){b.hidden=true;b.textContent='Application installée';}});
 const cfg=window.ASBATIPRO_CONFIG||{}, db=cfg.url&&cfg.anonKey?createClient(cfg.url,cfg.anonKey):null, app=document.querySelector('#app');
 
-/* Rapport patron : ouverture déléguée en capture pour rester active après les rerendus. */
-if(!window.__asReportViewerBound){
- window.__asReportViewerBound=true;
- document.addEventListener('click',async event=>{
-  const button=event.target.closest?.('.report-view');
-  if(!button)return;
-  event.preventDefault();event.stopImmediatePropagation();
-  const id=button.dataset.id,box=document.getElementById('reportDetail-'+id);
-  if(!box){alert('Zone du rapport introuvable. Recharge la page.');return;}
-  if(box.dataset.loading==='1')return;
-  if(box.dataset.loaded==='1'&&!box.hidden){box.hidden=true;box.style.display='none';button.textContent='Voir le rapport';return;}
-  box.hidden=false;box.style.display='block';box.dataset.loading='1';button.disabled=true;button.textContent='Chargement…';
-  box.innerHTML='<div class="report-detail-card"><p>Chargement du rapport…</p></div>';
-  try{
-   const {data:r,error}=await db.from('daily_reports').select('*').eq('id',id).maybeSingle();
-   if(error)throw error;if(!r)throw new Error('Rapport introuvable ou accès refusé.');
-   const [empRes,siteRes,tasksRes,mediaRes,attRes]=await Promise.all([
-    db.from('profiles').select('full_name').eq('id',r.employee_id).maybeSingle(),
-    db.from('sites').select('name').eq('id',r.site_id).maybeSingle(),
-    db.from('report_tasks').select('*').eq('report_id',id),
-    db.from('report_photos').select('*').eq('report_id',id),
-    r.attendance_id?db.from('attendance').select('status,absence_reason').eq('id',r.attendance_id).maybeSingle():Promise.resolve({data:null,error:null})
-   ]);
-   for(const x of [empRes,siteRes,tasksRes,mediaRes,attRes])if(x.error)throw x.error;
-   const tasks=tasksRes.data||[],media=mediaRes.data||[];
-   let html='<div class="report-detail-card"><h3>Rapport journalier – AS BatiPro</h3>';
-   const line=(label,value)=>'<p><b>'+label+' :</b> '+esc(value===null||value===undefined||value===''?'—':String(value))+'</p>';
-   html+=line('Salarié',empRes.data?.full_name||'Salarié');
-   html+=line('Date',r.work_date?new Date(r.work_date+'T12:00:00').toLocaleDateString('fr-FR'):'—');
-   html+=line('Chantier',siteRes.data?.name||'Chantier');
-   html+=line('Bâtiment',r.building);html+=line('Logement',r.unit_number);
-   html+=line('Statut',r.status);html+=line('Présence',attRes.data?.status||'Non renseignée');
-   html+='<h4>Travaux et quantités remplis</h4>';
-   html+=tasks.length?tasks.map(t=>'<p class="report-task-line">☑ '+esc(t.task_name)+' — <b>'+esc(String(t.quantity))+' '+esc(t.unit)+'</b></p>').join(''):'<p>Aucune tâche détaillée enregistrée dans ce rapport.</p>';
-   html+='<h4>Commentaire / compte rendu écrit</h4><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f4f7fa;border-radius:8px">'+esc(r.details||r.comment||'Aucun texte saisi.')+'</div>';
-   if(r.details&&r.comment&&r.details!==r.comment)html+='<p><b>Commentaire complémentaire :</b></p><div style="white-space:pre-wrap">'+esc(r.comment)+'</div>';
-   html+='<h4>Photos et vidéos</h4>';
-   if(media.length){
-    for(const m of media){
-     let url=null;
-     const signed=await db.storage.from('chantier-photos').createSignedUrl(m.storage_path,3600);
-     if(!signed.error)url=signed.data?.signedUrl;
-     if(!url){html+='<p>Fichier enregistré mais lien impossible à ouvrir : '+esc(m.file_name)+'</p>';continue;}
-     const video=(m.media_type||'').toLowerCase().includes('video')||/\.(mp4|mov|webm|m4v)$/i.test(m.file_name||'');
-     html+=video?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ Ouvrir '+esc(m.file_name)+'</a></p>':'<p><a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" style="max-width:100%;height:auto" src="'+url+'" alt="'+esc(m.file_name)+'"></a></p>';
-    }
-   }else html+='<p>Aucune photo ou vidéo jointe à ce rapport.</p>';
-   html+='<p><small>Rapport reçu le '+new Date(r.created_at).toLocaleString('fr-FR')+'</small></p></div>';
-   html+='<div class="report-export-actions"><button type="button" class="primary" data-report-print-now>Imprimer / enregistrer en PDF</button></div>';
-   box.innerHTML=html;box.dataset.loaded='1';button.textContent='Masquer le rapport';
-   box.querySelector('[data-report-print-now]').addEventListener('click',()=>{
-    const w=window.open('','_blank');if(!w){alert('Autorise les fenêtres pop-up pour créer le PDF.');return;}
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Rapport AS BatiPro</title><style>body{font:15px Arial;margin:24px;color:#20364a}.report-task-line{padding:8px;border-bottom:1px solid #ddd}.report-preview{max-width:100%;max-height:500px}</style></head><body>'+box.querySelector('.report-detail-card').outerHTML+'<script>window.onload=()=>window.print();<\\/script></body></html>');w.document.close();
-   });
-   box.scrollIntoView({behavior:'smooth',block:'nearest'});
-  }catch(err){
-   console.error('Rapport AS BatiPro',err);
-   box.innerHTML='<div class="report-detail-card"><h3>Erreur d’ouverture du rapport</h3><p style="overflow-wrap:anywhere">'+esc(err?.message||String(err))+'</p><button type="button" class="secondary" data-report-retry-now>Réessayer</button></div>';
-   box.querySelector('[data-report-retry-now]').onclick=()=>{box.dataset.loaded='';box.hidden=true;button.click();};
-  }finally{box.dataset.loading='0';button.disabled=false;}
- },true);
-}
-
-
-/* Création chantier en capture globale : fonctionne même si le panneau admin est rerendu. */
-document.addEventListener('submit',async event=>{
- const form=event.target;
- if(!form||form.id!=='siteForm')return;
- event.preventDefault();event.stopImmediatePropagation();
- const out=form.querySelector('#notice')||document.querySelector('#notice');
- const button=form.querySelector('button[type="submit"],button:not([type])');
- const values=new FormData(form),name=String(values.get('name')||'').trim(),city=String(values.get('city')||'').trim();
- if(!out){alert('Zone de message introuvable. Recharge la page et réessaie.');return;}
- if(!name){out.className='notice error';out.textContent='Saisis le nom du chantier.';return;}
- if(!db){out.className='notice error';out.textContent='Connexion à la base de données indisponible.';return;}
- if(button){button.disabled=true;button.textContent='Création…';}
- out.className='notice';out.textContent='Enregistrement du chantier…';
+/* Visionneuse de rapport exposée directement aux boutons de la liste. */
+window.asBatiProOpenReport=async function(button){
+ const id=button?.dataset?.id,box=document.getElementById('reportDetail-'+id);
+ if(!id||!box){alert('Rapport introuvable sur cet écran.');return;}
+ if(box.dataset.loading==='1')return;
+ if(box.dataset.loaded==='1'&&!box.hidden){box.hidden=true;box.style.display='none';button.textContent='Voir le rapport';return;}
+ box.hidden=false;box.style.display='block';box.dataset.loading='1';button.disabled=true;button.textContent='Chargement…';
+ box.innerHTML='<div class="report-detail-card"><p>Chargement du rapport…</p></div>';
  try{
-  const {data:sessionData,error:sessionError}=await db.auth.getSession();
-  if(sessionError)throw sessionError;
-  if(!sessionData?.session?.user?.id)throw new Error('Session expirée. Déconnecte-toi puis reconnecte-toi.');
-  const {data:created,error}=await db.from('sites').insert({name,city:city||null}).select('id,name').single();
-  if(error)throw error;
-  if(!created?.id)throw new Error('La base n’a pas confirmé la création.');
-  form.reset();
-  out.className='notice';out.textContent='Chantier « '+created.name+' » créé avec succès.';
-  await refresh();
- }catch(error){
-  console.error('AS BatiPro – création chantier',error);
-  out.className='notice error';
-  out.textContent='Échec de création : '+(error?.message||String(error));
- }finally{
-  if(button){button.disabled=false;button.textContent='Créer le chantier';}
- }
+  const {data:r,error}=await db.from('daily_reports').select('*').eq('id',id).maybeSingle();
+  if(error)throw error;if(!r)throw new Error('Rapport introuvable ou accès refusé.');
+  const [emp,site,tasks,media,att]=await Promise.all([
+   db.from('profiles').select('full_name').eq('id',r.employee_id).maybeSingle(),
+   db.from('sites').select('name').eq('id',r.site_id).maybeSingle(),
+   db.from('report_tasks').select('*').eq('report_id',id),
+   db.from('report_photos').select('*').eq('report_id',id),
+   r.attendance_id?db.from('attendance').select('status,absence_reason').eq('id',r.attendance_id).maybeSingle():Promise.resolve({data:null,error:null})
+  ]);
+  for(const x of [emp,site,tasks,media,att])if(x.error)throw x.error;
+  const line=(k,v)=>'<p><b>'+k+' :</b> '+esc(v===null||v===undefined||v===''?'—':String(v))+'</p>';
+  let html='<article class="report-detail-card"><h3>Compte rendu du salarié</h3>';
+  html+=line('Salarié',emp.data?.full_name||'Salarié');
+  html+=line('Date',r.work_date?new Date(r.work_date+'T12:00:00').toLocaleDateString('fr-FR'):'—');
+  html+=line('Chantier',site.data?.name||'—')+line('Bâtiment',r.building)+line('Logement',r.unit_number);
+  html+=line('Statut',r.status)+line('Présence',att.data?.status||'Non renseignée');
+  html+='<h4>Travaux réalisés et quantités</h4>';
+  html+=(tasks.data||[]).length?tasks.data.map(t=>'<p class="report-task-line">☑ '+esc(t.task_name)+' — '+esc(String(t.quantity))+' '+esc(t.unit)+'</p>').join(''):'<p>Aucune tâche détaillée enregistrée.</p>';
+  html+='<h4>Texte rempli par le salarié</h4><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f4f7fa;border-radius:8px">'+esc(r.details||r.comment||'Aucun texte saisi.')+'</div>';
+  if(r.details&&r.comment&&r.details!==r.comment)html+='<p><b>Commentaire :</b> '+esc(r.comment)+'</p>';
+  html+='<h4>Photos et vidéos</h4>';
+  if((media.data||[]).length){
+   for(const m of media.data){
+    let url=null;
+    for(const bucket of ['chantier-photos','report-photos','daily-reports']){
+     const signed=await db.storage.from(bucket).createSignedUrl(m.storage_path,3600);
+     if(!signed.error&&signed.data?.signedUrl){url=signed.data.signedUrl;break;}
+    }
+    if(!url){html+='<p>Fichier inaccessible : '+esc(m.file_name)+'</p>';continue;}
+    const isVideo=(m.media_type||'').toLowerCase().includes('video')||/\.(mp4|mov|webm|m4v)$/i.test(m.file_name||'');
+    html+=isVideo?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ '+esc(m.file_name)+'</a></p>':'<p><a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" style="max-width:100%;height:auto" src="'+url+'" alt="'+esc(m.file_name)+'"></a></p>';
+   }
+  }else html+='<p>Aucune photo ou vidéo jointe.</p>';
+  html+='<p><small>Reçu le '+new Date(r.created_at).toLocaleString('fr-FR')+'</small></p></article>';
+  html+='<button type="button" class="primary" data-report-print-direct>Imprimer / enregistrer en PDF</button>';
+  box.innerHTML=html;box.dataset.loaded='1';button.textContent='Masquer le rapport';
+  box.querySelector('[data-report-print-direct]').onclick=()=>{
+   const w=window.open('','_blank');if(!w){alert('Autorise les fenêtres pop-up pour créer le PDF.');return;}
+   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Rapport AS BatiPro</title><style>body{font:15px Arial;margin:24px;color:#20364a}.report-task-line{padding:8px;border-bottom:1px solid #ddd}.report-preview{max-width:100%;max-height:500px}</style></head><body>'+box.querySelector('.report-detail-card').outerHTML+'<script>window.onload=()=>window.print();<\\/script></body></html>');w.document.close();
+  };
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }catch(err){
+  console.error('AS BatiPro rapport',err);
+  box.innerHTML='<article class="report-detail-card"><h3>Erreur de lecture</h3><p style="overflow-wrap:anywhere">'+esc(err?.message||String(err))+'</p></article>';
+ }finally{box.dataset.loading='0';button.disabled=false;}
+};
+document.addEventListener('click',event=>{
+ const button=event.target.closest?.('.report-view');
+ if(!button)return;
+ event.preventDefault();event.stopPropagation();
+ window.asBatiProOpenReport(button);
 },true);
-
 const TASKS=["Pose évier","Pose douche","Pose baignoire","Pose lavabo standard","Pose lavabo avec meuble vasque","Pose WC","Pose WC Geberit","Pose lave-mains","Pose LL (lave-linge)","Pose LV (lave-vaisselle)","Pose robinetterie","Pose vanne","Réseau gaz / raccordement gaz","Terre","Multicouche","Cuivre","PER","PVC","Fonte","Colonne eau froide","Colonne eau chaude","Chute PVC","Cabine de douche","Tablier de baignoire","Tête thermostatique + robinet","Pose radiateur","Purge radiateur","Colonne chauffage acier noir","Colonne chauffage","Sèche-serviette","Ballon d’eau chaude","Chaudière","Pompe à chaleur","Sous-station","Caisson VMC collectif","Caisson VMC individuel","Gaines VMC","Bouche VMC","Entrée d’air","Raccordement VMC","Essais et réglages VMC"];
 const TASK_GROUPS=[{title:'PLOMBERIE',items:TASKS.slice(0,23)},{title:'CHAUFFAGE',items:TASKS.slice(23,33)},{title:'VMC',items:TASKS.slice(33)}];
 const UNITS=['ML','unité','m²','forfait'];
@@ -784,7 +749,7 @@ async function admin(){
  <section class="panel"><h2>📅 Mes rendez-vous</h2><form id="appointmentForm" class="admin-supply-form"><label>Objet du rendez-vous<input name="title" required placeholder="Ex. Visite chantier / devis"></label><label>Transférer directement à un salarié<select name="assigned_to"><option value="">Ne pas attribuer</option>${(employees||[]).filter(e=>e.active).map(e=>`<option value="${e.id}">${esc(e.full_name)}</option>`).join('')}</select></label><label>Nom du client<input name="client_name" placeholder="Nom et prénom"></label><div class="inline-form"><label>Téléphone<input name="phone" type="tel" placeholder="06…"></label><label>Date et heure<input name="appointment_at" type="datetime-local" required></label></div><label>Adresse<input name="address" placeholder="Adresse du rendez-vous"></label><label>Notes<textarea name="note" rows="2" placeholder="Informations utiles…"></textarea></label><button class="primary" type="submit">Enregistrer le rendez-vous</button><div id="appointmentNotice"></div></form><h3>Prochains rendez-vous</h3><div id="appointmentList">Chargement…</div></section>
  <section class="panel"><h2>Plans des chantiers</h2><form id="planUpload"><label>Chantier<select name="site" required><option value="">Choisir</option>${sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label>Type de document<select name="category"><option>Plan plomberie</option><option>Plan chauffage</option><option>Plan VMC</option><option>Autre document</option></select></label><label>PDF ou image<input name="file" type="file" accept=".pdf,image/*" required></label><button class="primary">Ajouter le plan</button><div id="planNotice"></div></form></section>
 
- <section class="panel"><h2>${tr('lastReports')}</h2><label class="report-date-filter">Choisir une date pour afficher les rapports : <input type="date" id="adminReportDate" value="${reportSelectedDate}"></label><p class="muted">Rapports du ${new Date(reportSelectedDate+'T12:00:00').toLocaleDateString('fr-FR')}</p>${error?esc(error.message):((reports||[]).filter(r=>r.work_date===reportSelectedDate).length?(reports||[]).filter(r=>r.work_date===reportSelectedDate).map(r=>`<div class="report-row"><div><b>${r.work_date} · ${esc(r.profiles?.full_name||'')}</b><small>${esc(r.sites?.name||'')} · ${esc([r.building&&'Bâtiment '+r.building,r.unit_number&&'Logement '+r.unit_number].filter(Boolean).join(' · '))}</small><small>${esc(r.comment||'')}</small><button type="button" class="secondary report-view" data-id="${r.id}">Voir le rapport</button> <button type="button" class="danger report-delete" data-id="${r.id}" data-name="${esc(r.profiles?.full_name||"ce salarié")}">Supprimer le rapport</button></div><span>${r.edit_until&&new Date(r.edit_until)>new Date()?'Modification salarié ouverte':'Verrouillé pour le salarié'}</span></div><div class="report-detail" id="reportDetail-${r.id}" hidden></div>`).join(''):(reports?.length?'<p class="muted">Aucun rapport à cette date. Voici les derniers rapports reçus :</p>'+reports.map(r=>'<div class="report-row"><div><b>'+r.work_date+' · '+esc(r.profiles?.full_name||'')+'</b><small>'+esc(r.sites?.name||'')+'</small><button type="button" class="secondary report-view" data-id="'+r.id+'">Voir le rapport</button> <button type="button" class="danger report-delete" data-id="'+r.id+'" data-name="'+esc(r.profiles?.full_name||'ce salarié')+'">Supprimer le rapport</button></div><span>Reçu le '+new Date(r.created_at).toLocaleDateString('fr-FR')+'</span></div><div class="report-detail" id="reportDetail-'+r.id+'" hidden></div>').join(''):'Aucun rapport reçu pour le moment.'))}</section>
+ <section class="panel"><h2>${tr('lastReports')}</h2><label class="report-date-filter">Choisir une date pour afficher les rapports : <input type="date" id="adminReportDate" value="${reportSelectedDate}"></label><p class="muted">Rapports du ${new Date(reportSelectedDate+'T12:00:00').toLocaleDateString('fr-FR')}</p>${error?esc(error.message):((reports||[]).filter(r=>r.work_date===reportSelectedDate).length?(reports||[]).filter(r=>r.work_date===reportSelectedDate).map(r=>`<div class="report-row"><div><b>${r.work_date} · ${esc(r.profiles?.full_name||'')}</b><small>${esc(r.sites?.name||'')} · ${esc([r.building&&'Bâtiment '+r.building,r.unit_number&&'Logement '+r.unit_number].filter(Boolean).join(' · '))}</small><small>${esc(r.comment||'')}</small><button type="button" class="secondary report-view" data-id="${r.id}" onclick="window.asBatiProOpenReport(this)">Voir le rapport</button> <button type="button" class="danger report-delete" data-id="${r.id}" data-name="${esc(r.profiles?.full_name||"ce salarié")}">Supprimer le rapport</button></div><span>${r.edit_until&&new Date(r.edit_until)>new Date()?'Modification salarié ouverte':'Verrouillé pour le salarié'}</span></div><div class="report-detail" id="reportDetail-${r.id}" hidden></div>`).join(''):(reports?.length?'<p class="muted">Aucun rapport à cette date. Voici les derniers rapports reçus :</p>'+reports.map(r=>'<div class="report-row"><div><b>'+r.work_date+' · '+esc(r.profiles?.full_name||'')+'</b><small>'+esc(r.sites?.name||'')+'</small><button type="button" class="secondary report-view" data-id="'+r.id+'">Voir le rapport</button> <button type="button" class="danger report-delete" data-id="'+r.id+'" data-name="'+esc(r.profiles?.full_name||'ce salarié')+'">Supprimer le rapport</button></div><span>Reçu le '+new Date(r.created_at).toLocaleDateString('fr-FR')+'</span></div><div class="report-detail" id="reportDetail-'+r.id+'" hidden></div>').join(''):'Aucun rapport reçu pour le moment.'))}</section>
  <section class="panel"><h2>Fournitures – demandes et commandes</h2><p class="muted">Ajoute aussi tes propres achats ici. Coche « Acheté / reçu » quand la commande est faite ou le matériel réceptionné. Le nom et le chantier indiquent à qui et où apporter le matériel.</p><form id="adminSupplyForm" class="admin-supply-form"><label>Matériel demandé<input name="item_name" required placeholder="Ex. tube multicouche Ø16"></label><div class="inline-form"><label>Quantité<input name="quantity" required placeholder="Ex. 20"></label><label>Unité<select name="unit"><option>unité</option><option>ML</option><option>m²</option><option>lot</option><option>forfait</option></select></label></div><label>Chantier concerné<select name="site_id"><option value="">Non précisé</option>${sites.map(s=>'<option value="'+s.id+'">'+esc(s.name)+'</option>').join('')}</select></label><label>Note (facultatif)<input name="note" placeholder="Référence, fournisseur, précision…"></label><button class="primary" type="submit">Ajouter à ma liste</button><div id="adminSupplyNotice"></div></form><h3>Liste des fournitures</h3><div>${supplyError?esc(supplyError.message):(supplyRequests?.length?supplyRequests.map(r=>'<article class="supply-admin-row"><div><b>'+esc(r.item_name)+'</b><span>'+esc(r.quantity)+' '+esc(r.unit)+'</span><small>Demandé par : <strong>'+esc(r.profiles?.full_name||'Salarié inconnu')+'</strong></small><small>À apporter : <strong>'+esc(r.sites?.name||'Chantier non précisé')+'</strong></small>'+(r.note?'<small>Note : '+esc(r.note)+'</small>':'')+'<label class="supply-bought"><input type="checkbox" class="supply-bought-check" data-id="'+r.id+'" '+(r.status==='Reçue'?'checked':'')+'> Acheté / reçu</label><label>Statut<select class="supply-status-select" data-id="'+r.id+'">'+['À traiter','Commandée','Reçue'].map(v=>'<option '+(r.status===v?'selected':'')+' >'+v+'</option>').join('')+'</select></label><button type="button" class="danger supply-delete" data-id="'+r.id+'">Supprimer cette fourniture</button></div></article>').join(''):'Aucune demande de fourniture.')}</div></section>
  <section class="panel"><h2>👥 Clients et contacts</h2><form id="clientForm"><label>Nom du client<input name="name" required></label><div class="inline-form"><label>Entreprise<input name="company_name"></label><label>Téléphone<input name="phone" type="tel"></label></div><div class="inline-form"><label>E-mail<input name="email" type="email"></label><label>Adresse<input name="address"></label></div><label>Notes<textarea name="notes" rows="2"></textarea></label><button class="primary">Ajouter le client</button><div id="clientNotice"></div></form><div id="clientList">Chargement…</div></section>
  <section class="panel"><h2>💶 Budget et dépenses</h2><form id="expenseForm"><label>Libellé<input name="label" required></label><div class="inline-form"><label>Montant (€)<input name="amount" type="number" min="0" step="0.01" required></label><label>Date<input name="expense_date" type="date" required></label></div><div class="inline-form"><label>Catégorie<select name="category"><option>Matériaux</option><option>Outillage</option><option>Transport</option><option>Sous-traitance</option><option>Autre</option></select></label><label>Chantier<select name="site_id" id="expenseSite"><option value="">Général / non affecté</option></select></label></div><label>Fournisseur<input name="supplier"></label><label>Note<input name="note"></label><button class="primary">Enregistrer la dépense</button><div id="expenseNotice"></div></form><div id="expenseSummary"></div><div id="expenseList">Chargement…</div></section>
