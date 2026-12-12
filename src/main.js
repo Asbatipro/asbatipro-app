@@ -8,6 +8,13 @@ let deferredInstallPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;const b=document.querySelector('#installApp');if(b)b.hidden=false;});
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;const b=document.querySelector('#installApp');if(b){b.hidden=true;b.textContent='Application installée';}});
 const cfg=window.ASBATIPRO_CONFIG||{}, db=cfg.url&&cfg.anonKey?createClient(cfg.url,cfg.anonKey):null, app=document.querySelector('#app');
+function showStartupError(message){
+ const root=document.querySelector('#app');
+ if(root)root.innerHTML='<main style="padding:24px;font:16px system-ui;color:#172b43"><section style="background:white;border:1px solid #dce5ee;border-radius:14px;padding:20px"><h2 style="color:#a32626">AS BatiPro – erreur de démarrage</h2><p>L’application a rencontré une erreur. Voici le détail à transmettre :</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6fa;padding:12px;border-radius:8px">'+String(message).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</pre><button onclick="location.reload()" style="padding:12px 18px;background:#1769aa;color:white;border:0;border-radius:8px">Réessayer</button></section></main>';
+}
+window.addEventListener('error',e=>showStartupError(e.message||e.error?.stack||'Erreur JavaScript inconnue'));
+window.addEventListener('unhandledrejection',e=>showStartupError(e.reason?.stack||e.reason?.message||String(e.reason||'Erreur asynchrone inconnue')));
+
 const TASKS=["Pose évier","Pose douche","Pose baignoire","Pose lavabo standard","Pose lavabo avec meuble vasque","Pose WC","Pose WC Geberit","Pose lave-mains","Pose LL (lave-linge)","Pose LV (lave-vaisselle)","Pose robinetterie","Pose vanne","Réseau gaz / raccordement gaz","Terre","Multicouche","Cuivre","PER","PVC","Fonte","Colonne eau froide","Colonne eau chaude","Chute PVC","Cabine de douche","Tablier de baignoire","Tête thermostatique + robinet","Pose radiateur","Purge radiateur","Colonne chauffage acier noir","Colonne chauffage","Sèche-serviette","Ballon d’eau chaude","Chaudière","Pompe à chaleur","Sous-station","Caisson VMC collectif","Caisson VMC individuel","Gaines VMC","Bouche VMC","Entrée d’air","Raccordement VMC","Essais et réglages VMC"];
 const TASK_GROUPS=[{title:'PLOMBERIE',items:TASKS.slice(0,23)},{title:'CHAUFFAGE',items:TASKS.slice(23,33)},{title:'VMC',items:TASKS.slice(33)}];
 const UNITS=['ML','unité','m²','forfait'];
