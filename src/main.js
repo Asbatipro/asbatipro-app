@@ -40,12 +40,12 @@ async function syncOfflineQueue(){
  }
  updateOfflineStatus();
 }
-async function renderOfflineQueue(){const box=document.querySelector('#offlineQueueList');if(!box)return;try{const rows=await readOfflineQueue();box.innerHTML=rows.length?rows.map(x=>'<article class="report-row"><div><b>'+esc(x.kind==='daily_report'?'Compte rendu complet':x.kind==='issue'?'Problème':('Photo '+(x.phase||'')))+'</b><small>'+esc(x.payload?.comment||x.payload?.description||x.files?.length+' fichier(s)'||'En attente')+'</small></div><span>En attente</span></article>').join(''):'Aucun élément en attente.';}catch(e){box.textContent='File locale indisponible : '+e.message;}}
+async function renderOfflineQueue(){const box=document.querySelector('#offlineQueueList');if(!box)return;try{const rows=await readOfflineQueue();box.innerHTML=rows.length?rows.map(x=>'<article class="report-row"><div><b>'+esc(x.kind==='daily_report'?'Compte rendu complet':x.kind==='issue'?'Problème':('Photo '+(x.phase||'')))+'</b><small>'+esc(x.payload?.comment||x.payload?.description||(x.files?.length||0)+' fichier(s)')+'</small></div><span>En attente</span></article>').join(''):'Aucun élément en attente.';}catch(e){box.textContent='File locale indisponible : '+e.message;}}
 async function updateOfflineStatus(){
  const el=document.querySelector('#offlineWorkStatus');if(!el)return;
  let n=0;try{n=(await readOfflineQueue()).length;}catch(_){}
  el.textContent=(navigator.onLine?'En ligne':'Hors connexion')+' · '+n+' élément(s) en attente';
- const list=document.querySelector('#offlineQueueList');if(list)renderOfflineQueue();
+ const queueBox=document.querySelector('#offlineQueueList');if(queueBox)renderOfflineQueue();
  el.className='muted '+(n?'notice':'');
 }
 async function loadSiteIssueLists(){
@@ -68,14 +68,13 @@ if(!window.__asSiteToolsBound){
   const form=e.target;if(!form?.matches('#offlineReportForm,#siteIssueForm,#sitePhotoForm'))return;
   e.preventDefault();const offlineReport=form.id==='offlineReportForm',issue=form.id==='siteIssueForm',out=form.querySelector('div[id$="Notice"]');const btn=form.querySelector('button[type="submit"],button:not([type])');if(btn)btn.disabled=true;if(out)out.textContent=navigator.onLine?'Enregistrement…':'Enregistrement sur le téléphone…';
   try{
-   const fd=new FormData(form),site_id=String(fd.get('site_id')||'');
+   const fd=new FormData(form),site_id=String(fd.get('site_id')||fd.get('site')||'');
    if(!site_id)throw new Error('Choisis un chantier.');
    if(offlineReport){
-    const reportSite=String(fd.get('site')||'');if(!reportSite)throw new Error('Choisis un chantier.');
     const picked=[...(form.querySelector('#offlineMediaFiles')?.files||[])];
     for(const file of picked){if(!/^(image\/(jpeg|png|webp|heic|heif)|video\/(mp4|quicktime|webm|3gpp))$/i.test(file.type))throw new Error('Format non accepté : '+file.name);if(file.size>50*1024*1024)throw new Error('Fichier trop volumineux : '+file.name);}
     const tasks=TASKS.map((name,i)=>fd.get('t'+i)?{task_name:name,quantity:Number(fd.get('q'+i)||0),unit:String(fd.get('u'+i)||'unité')}:null).filter(Boolean);
-    const payload={site_id:reportSite,employee_id:user.id,work_date:String(fd.get('date')),attendance:String(fd.get('attendance')||'Présent'),building:String(fd.get('building')||''),unit_number:String(fd.get('unit_number')||''),comment:String(fd.get('comment')||'').trim()};
+    const payload={site_id,employee_id:user.id,work_date:String(fd.get('date')),attendance:String(fd.get('attendance')||'Présent'),building:String(fd.get('building')||''),unit_number:String(fd.get('unit_number')||''),comment:String(fd.get('comment')||'').trim()};
     const files=picked.map(file=>({name:file.name,type:file.type,blob:file}));
     await queueOffline({id:crypto.randomUUID(),kind:'daily_report',payload,tasks,files});
     form.reset();if(out)out.textContent='Compte rendu complet enregistré sur cet appareil : '+tasks.length+' tâche(s), '+files.length+' fichier(s). Synchronisation dès que possible.';
