@@ -577,9 +577,11 @@ if(!window.__asAttendanceCalendarClickBound){
     return;
    }
    if(isEmployee)employeeAttendancePickerOpen=false;else attendancePickerOpen=false;
+   const dayButton=Array.from(document.querySelectorAll(isEmployee?'.emp-att-day':'.att-day:not(.emp-att-day)')).find(node=>node.dataset.date===date);
+   if(dayButton){dayButton.classList.remove('present','absent','half','late');dayButton.classList.add(['Présent','Présent à l’heure'].includes(status)?'present':['Absent','Absent non justifié','Absence justifiée','Maladie','Arrêt maladie','Maladie / arrêt maladie'].includes(status)?'absent':status==='Demi-journée'?'half':status==='En retard'?'late':'');}
    popup.remove();
-   await admin();
-   keepAdminPanel(isEmployee?'.employee-attendance-admin':'.attendance-register');
+   const noticeTarget=document.querySelector(isEmployee?'.employee-attendance-admin .attendance-quick-notice':'.attendance-register .attendance-quick-notice');
+   if(noticeTarget)noticeTarget.textContent='';
   }));
   document.addEventListener('click',function closeAttendancePopup(e){
    if(!popup.isConnected||popup.contains(e.target)||e.target.closest?.('.att-day'))return;
