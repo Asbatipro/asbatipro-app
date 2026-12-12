@@ -22,7 +22,12 @@ async function syncOfflineQueue(){
  for(const item of queue){
   try{
    if(item.kind==='daily_report'){
-    const {data:created,error}=await db.from('daily_reports').insert(item.payload).select('id').single();if(error)throw error;
+    const payload=item.payload;
+    const att=await db.from('attendance').upsert({employee_id:payload.employee_id,site_id:payload.site_id,work_date:payload.work_date,status:payload.attendance},{onConflict:'employee_id,work_date'}).select().single();if(att.error)throw att.error;
+    const {data:created,error}=await db.from('daily_reports').insert({employee_id:payload.employee_id,site_id:payload.site_id,attendance_id:att.data.id,work_date:payload.work_date,building:payload.building||null,unit_number:payload.unit_number||null,comment:payload.comment||null}).select().single();if(error)throw error;
+    if(item.tasks?.length){const rows=item.tasks.map(t=>({...t,report_id:created.id}));const tx=await db.from('report_tasks').insert(rows);if(tx.error)throw tx.error;}
+    for(const media of (item.files||[])){const path=user.id+'/'+created.id+'/'+crypto.randomUUID()+'-'+media.name.replace(/[^\\w.-]/g,'_');const up=await db.storage.from('chantier-photos').upload(path,media.blob,{contentType:media.type,upsert:false});if(up.error)throw up.error;const saved=await db.from('report_photos').insert({report_id:created.id,employee_id:user.id,storage_path:path,file_name:media.name,media_type:media.type.startsWith('video/')?'video':'photo'});if(saved.error)throw saved.error;}
+    const {data:admins}=await db.from('profiles').select('id').eq('role','admin').eq('active',true);for(const a of admins||[])await sendPushNotification('daily_report',created.id,a.id,'Nouveau rapport de chantier','Un compte rendu hors connexion vient d’être synchronisé.','./?open=reports');
    }else if(item.kind==='issue'){
     const {data:created,error}=await db.from('site_issues').insert(item.payload).select('id').single();if(error)throw error;await notifyAdminsOfIssue(created.id,item.payload.site_id,item.payload.title,item.payload.description);
    }else if(item.kind==='photo'){
@@ -66,11 +71,15 @@ if(!window.__asSiteToolsBound){
    const fd=new FormData(form),site_id=String(fd.get('site_id')||'');
    if(!site_id)throw new Error('Choisis un chantier.');
    if(offlineReport){
-    const payload={site_id,employee_id:user.id,work_date:String(fd.get('work_date')),building:String(fd.get('building')||''),unit_number:String(fd.get('unit_number')||''),details:String(fd.get('details')||'').trim(),comment:String(fd.get('details')||'').trim(),status:'Envoyé',submitted_at:new Date().toISOString(),edit_until:new Date(Date.now()+24*60*60*1000).toISOString()};
-    if(!payload.details)throw new Error('Décris les travaux réalisés.');
-    await queueOffline({id:crypto.randomUUID(),kind:'daily_report',payload});
-    form.reset();if(out)out.textContent='Compte rendu enregistré sur ce téléphone. Il sera envoyé dès que la connexion revient.';
-    await updateOfflineStatus();await renderOfflineQueue();
+    const reportSite=String(fd.get('site')||'');if(!reportSite)throw new Error('Choisis un chantier.');
+    const picked=[...(form.querySelector('#offlineMediaFiles')?.files||[])];
+    for(const file of picked){if(!/^(image\\/(jpeg|png|webp|heic|heif)|video\\/(mp4|quicktime|webm|3gpp))$/i.test(file.type))throw new Error('Format non accepté : '+file.name);if(file.size>50*1024*1024)throw new Error('Fichier trop volumineux : '+file.name);}
+    const tasks=TASKS.map((name,i)=>fd.get('t'+i)?{task_name:name,quantity:Number(fd.get('q'+i)||0),unit:String(fd.get('u'+i)||'unité')}:null).filter(Boolean);
+    const payload={site_id:reportSite,employee_id:user.id,work_date:String(fd.get('date')),attendance:String(fd.get('attendance')||'Présent'),building:String(fd.get('building')||''),unit_number:String(fd.get('unit_number')||''),comment:String(fd.get('comment')||'').trim()};
+    const files=picked.map(file=>({name:file.name,type:file.type,blob:file}));
+    await queueOffline({id:crypto.randomUUID(),kind:'daily_report',payload,tasks,files});
+    form.reset();if(out)out.textContent='Compte rendu complet enregistré sur ce téléphone : '+tasks.length+' tâche(s), '+files.length+' fichier(s). Il sera synchronisé dès que possible.';
+    await updateOfflineStatus();await renderOfflineQueue();if(navigator.onLine)syncOfflineQueue();
    }else if(issue){
     const payload={site_id,employee_id:user.id,title:String(fd.get('title')),description:String(fd.get('description')||'').trim(),severity:String(fd.get('severity')||'Normale')};
     if(!payload.description)throw new Error('Décris le problème.');
@@ -465,12 +474,7 @@ function offlineReportFormHtml(){
   .replace('id="mediaFiles"','id="offlineMediaFiles"')
   .replace('id="notice"','id="offlineReportNotice"')
   .replace(tr('send'),'Enregistrer le compte rendu sur cet appareil');
- return html.replace('<section class="panel"><h2>'+tr('daily')+'</h2>','<section class="panel"><h2>📴 Mode chantier sans Internet – compte rendu complet</h2><p class="muted">Même formulaire que le rapport journalier habituel : sanitaires, plomberie, chauffage, VMC, quantités, présence, bâtiment, logement, photos et commentaire.</p>');
-}
-
-let employeeAttendanceMonth=new Date();let employeeAttendanceSelected=new Date().toLocaleDateString('en-CA');
-function employee(){
- shell(`<section class="welcome"><span class="eyebrow">${tr('spaceEmp')}</span><h1>${tr('hello')} ${esc(profile.full_name)}</h1><p>${tr('declare')}</p></section>
+ return html.replace('<section class="panel"><h2>'+tr('daily')+'</h2>','<section class="panel">${offlineReportFormHtml()}<p id="offlineWorkStatus" class="muted">Vérification de la connexion…</p><h3>Éléments en attente d’envoi</h3><div id="offlineQueueList">Chargement…</div></section>
  <section class="panel tools-page" data-phone-tools><h2>🧰 Outils</h2><p class="muted">Tous les outils du chantier réunis au même endroit.</p><div class="phone-tools"><h2>📱 Outils du téléphone et mesures chantier</h2>
 <div class="phone-tool-grid">
 <article class="phone-tool"><h3>🔦 Lampe torche</h3><button type="button" class="primary" data-flashlight>Allumer la lampe</button><p data-flash-status class="muted">Le flash dépend de la compatibilité du téléphone et du navigateur.</p></article>
