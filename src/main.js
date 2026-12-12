@@ -895,7 +895,9 @@ if(!window.__asAttendanceCalendarClickBound){
   if(!day)return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  const isEmployee=day.classList.contains('emp-att-day');
+  const isOwnEmployeeCalendar=!!day.closest('#myAttendanceCalendar');
+  const isEmployee=day.classList.contains('emp-att-day')||isOwnEmployeeCalendar;
+  const targetEmployeeId=isOwnEmployeeCalendar?user.id:employeeAttendanceEmployeeId;
   const date=day.dataset.date;
   if(isEmployee)employeeAttendanceSelectedDate=date;else attendanceSelectedDate=date;
   document.querySelectorAll('.attendance-quick-edit-global').forEach(node=>node.remove());
@@ -913,7 +915,8 @@ if(!window.__asAttendanceCalendarClickBound){
    const status=button.dataset.status;
    let result;
    if(isEmployee){
-    result=await db.from('attendance').upsert({employee_id:employeeAttendanceEmployeeId,work_date:date,status},{onConflict:'employee_id,work_date'});
+    if(!targetEmployeeId){notice.textContent='Erreur : salarié non identifié. Recharge la page.';popup.querySelectorAll('button').forEach(item=>item.disabled=false);return;}
+    result=await db.from('attendance').upsert({employee_id:targetEmployeeId,work_date:date,status},{onConflict:'employee_id,work_date'});
    }else{
     result=await db.from('manager_attendance').upsert({employee_id:attendanceEmployeeId,work_date:date,status,created_by:user.id,updated_at:new Date().toISOString()},{onConflict:'employee_id,work_date'});
    }
