@@ -130,8 +130,48 @@ const MANAGEMENT=[
  {q:'Le planning affiche 3 jours de marge avant la date contractuelle. Une tâche critique prend 2 jours de plus et une livraison incertaine peut ajouter 2 jours. Quelle réaction est adaptée ?',a:['Mettre à jour le chemin critique, sécuriser la livraison, préparer un scénario de repli et informer rapidement les parties concernées','Attendre la date de livraison avant de prévenir qui que ce soit','Décaler des tâches sans vérifier leurs dépendances'],ok:0},
  {q:'Le chantier approche de la livraison. Les travaux semblent terminés, mais il manque les plans de récolement, PV d’essais et notices. Que fais-tu ?',a:['Préparer une liste documentaire avec responsables et dates, vérifier la conformité des pièces et intégrer leur remise au processus de réception','Considérer le chantier fini puisque les équipements sont posés','Créer des documents après coup sans vérifier la réalité exécutée'],ok:0}
 ];
+const MANAGEMENT_TOPICS=[
+ {name:'budget main-d’œuvre',risk:'les heures consommées dépassent le pourcentage d’avancement',good:'comparer les heures prévues et réelles par tâche, mesurer les quantités produites et corriger l’affectation des équipes',bad1:'supprimer les contrôles et les essais pour économiser du temps',bad2:'ajouter des heures au budget sans analyser les écarts'},
+ {name:'approvisionnement',risk:'une livraison essentielle est annoncée en retard',good:'confirmer la date fournisseur, vérifier le stock, sécuriser une référence validée et replanifier les tâches indépendantes',bad1:'poser un matériel de remplacement non validé',bad2:'laisser toute l’équipe attendre sans réorganiser le travail'},
+ {name:'planning et chemin critique',risk:'une tâche déterminante prend du retard et réduit la marge du calendrier',good:'mettre à jour les dépendances, chiffrer l’impact, préparer un scénario de rattrapage réaliste et alerter les interlocuteurs',bad1:'décaler des tâches au hasard sans vérifier leurs dépendances',bad2:'attendre la date finale pour annoncer le retard'},
+ {name:'coordination des entreprises',risk:'un autre corps d’état empêche l’accès à une zone de travail',good:'obtenir un créneau confirmé avec les responsables, tracer le blocage et déplacer temporairement l’équipe vers une zone libérée',bad1:'forcer l’accès sans coordination',bad2:'laisser les salariés sur place sans tâche ni information'},
+ {name:'qualité et autocontrôle',risk:'une non-conformité est découverte avant la fermeture d’une cloison',good:'arrêter la fermeture de la zone, localiser l’écart, corriger, réaliser les contrôles requis et conserver les preuves',bad1:'masquer l’écart pour tenir le délai',bad2:'fermer puis attendre une éventuelle réclamation'},
+ {name:'sécurité',risk:'une intervention présente un risque de coactivité ou de chute',good:'arrêter la tâche exposée, baliser, vérifier les protections et coordonner la reprise avec les responsables',bad1:'continuer rapidement pour réduire la durée d’exposition',bad2:'retirer les protections collectives pour faciliter le passage'},
+ {name:'travaux supplémentaires',risk:'le client demande une modification qui change les quantités et les délais',good:'décrire la demande, évaluer coût, ressources et délai, puis obtenir une validation écrite avant exécution',bad1:'accepter oralement sans chiffrage',bad2:'réaliser les travaux puis tenter de les facturer sans justificatif'},
+ {name:'gestion des équipes',risk:'l’absence imprévue d’un salarié désorganise une équipe',good:'réévaluer les compétences disponibles, prioriser les tâches réalisables et réaffecter les ressources sans compromettre la sécurité',bad1:'confier une tâche spécialisée à une personne non compétente',bad2:'maintenir le planning initial sans ajustement'},
+ {name:'réserves et réception',risk:'plusieurs réserves bloquent la livraison de certaines zones',good:'classer les réserves par criticité et dépendance, désigner un responsable et une échéance, puis vérifier leur levée',bad1:'traiter uniquement les réserves les plus visibles',bad2:'déclarer la zone terminée sans contrôle'},
+ {name:'rentabilité et trésorerie',risk:'les coûts engagés progressent plus vite que la valeur des travaux réalisés',good:'mettre à jour le reste-à-faire, les coûts engagés, les situations facturables et un plan d’action chiffré',bad1:'commander davantage sans vérifier le budget restant',bad2:'reporter toute analyse à la clôture du chantier'}
+];
+const MANAGEMENT_CONTEXTS=[
+ 'sur un immeuble neuf de 24 logements',
+ 'sur une rénovation occupée avec accès limités',
+ 'sur un chantier de bureaux avec livraison ferme',
+ 'sur une résidence de 6 bâtiments en phasage',
+ 'sur un chantier avec sous-traitants multiples',
+ 'sur une opération avec trois niveaux de sous-sol',
+ 'sur un chantier en site occupé avec nuisances à limiter',
+ 'sur une opération avec réception par tranches',
+ 'sur un chantier éloigné avec déplacements coûteux',
+ 'sur une opération où le client suit les indicateurs chaque semaine'
+];
+const MANAGEMENT_CONSTRAINTS=[
+ 'alors que la réception est prévue dans 10 jours',
+ 'avec une équipe réduite de deux personnes cette semaine',
+ 'alors que 30 % du budget de main-d’œuvre reste disponible',
+ 'après deux semaines de dérive du planning',
+ 'avec une livraison fournisseur non confirmée',
+ 'alors que deux entreprises travaillent dans la même zone',
+ 'avec une demande de compte rendu avant 17 heures',
+ 'alors que plusieurs logements ne sont pas encore accessibles',
+ 'sans augmenter le coût total validé',
+ 'alors que le client exige une décision dans la journée'
+];
+const MANAGEMENT_QUESTIONS=MANAGEMENT_TOPICS.flatMap((topic,ti)=>MANAGEMENT_CONTEXTS.flatMap((context,ci)=>MANAGEMENT_CONSTRAINTS.map((constraint,xi)=>{
+ const n=ti*100+ci*10+xi+1;
+ return {q:'Cas de gestion n°'+n+' — '+context+', '+constraint+'. Problème : '+topic.risk+'. Quelle décision de responsable prends-tu ?',a:[topic.good,topic.bad1,topic.bad2],ok:0};
+})));
 const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
-const ALL_QUESTIONS=[...QUESTIONS,...BATH,...Object.values(ADVANCED).flat(),...MANAGEMENT];
+const ALL_QUESTIONS=[...QUESTIONS,...BATH,...Object.values(ADVANCED).flat(),...MANAGEMENT,...MANAGEMENT_QUESTIONS];
 const questionKey=q=>q.q;
 const readSeen=(id,playerId)=>{try{return JSON.parse(localStorage.getItem('asb_games_seen_'+(playerId||'player')+'_'+id)||'[]');}catch(_){return[];}};
 const writeSeen=(id,seen,playerId)=>{try{localStorage.setItem('asb_games_seen_'+(playerId||'player')+'_'+id,JSON.stringify(seen.slice(-ALL_QUESTIONS.length)));}catch(_){}};
@@ -154,7 +194,7 @@ export function setupGames(root,db,profile){
  function playPipes(){const target=Array.from({length:7},(_,i)=>i===0?0:i===6?2:Math.floor(Math.random()*4)),orient=target.map(()=>Math.floor(Math.random()*4));gameState={target,orient,moves:0};const draw=()=>stageMsg('<h4>🔧 Raccorde les tuyaux</h4><p>Appuie sur chaque tuyau pour le tourner. Aligne les 7 pièces pour laisser passer l’eau.</p><div class="as-pipe-row">'+orient.map((o,i)=>'<button type="button" class="as-pipe-piece" data-pipe="'+i+'" style="--turn:'+o*90+'deg"><span>'+(i%2===0?'└':'─')+'</span></button>').join('')+'</div><div class="as-game-hint">Déplacements : '+gameState.moves+'</div><button type="button" class="secondary" data-game-back>Abandonner</button>');draw();}
  function playLeak(){const leak=Math.floor(Math.random()*20);gameState={leak,tries:0,found:false};stageMsg('<h4>💧 Trouve la fuite</h4><p>Une seule case cache la fuite. Trouve-la en 3 essais maximum !</p><div class="as-leak-grid">'+Array.from({length:20},(_,i)=>'<button type="button" data-leak="'+i+'">🚰</button>').join('')+'</div><p class="as-game-hint" data-leak-hint>Essais restants : 3</p><button type="button" class="secondary" data-game-back>Abandonner</button>');}
  function playMemory(){const icons=shuffle(['🔧','🔩','🚿','🪠','🔩','🚰','🧰','🪠','🚰','🔧','🚿','🧰','🔨','🧲','🔧','🔨']);gameState={icons,open:[],matched:[],moves:0,locked:false};const draw=()=>stageMsg('<h4>🧠 Mémoire du plombier</h4><p>Retrouve les 8 paires d’outils.</p><div class="as-memory-grid">'+icons.map((v,i)=>'<button type="button" data-memory="'+i+'" '+(gameState.matched.includes(i)?'disabled':'')+'>'+(gameState.open.includes(i)||gameState.matched.includes(i)?v:'?')+'</button>').join('')+'</div><p class="as-game-hint">Paires : '+gameState.matched.length/2+'/8 · Coups : '+gameState.moves+'</p><button type="button" class="secondary" data-game-back>Abandonner</button>');draw();}
- function playQuestions(questions,id){const count=(ADVANCED[id]||id==='pipes')?7:5;let seen=readSeen(id,profile?.id);let available=ALL_QUESTIONS.filter(q=>!seen.includes(questionKey(q)));if(available.length<count){seen=[];available=ALL_QUESTIONS.slice();}const picked=shuffle(available).slice(0,count);writeSeen(id,[...seen,...picked.map(questionKey)],profile?.id);gameState={questions:picked,index:0,score:0,correct:0,wrong:0};drawQuestion();}
+ function playQuestions(questions,id){const count=(ADVANCED[id]||id==='pipes')?7:5;const pool=id==='pipes'?MANAGEMENT_QUESTIONS:ALL_QUESTIONS;let seen=readSeen(id,profile?.id);let available=pool.filter(q=>!seen.includes(questionKey(q)));if(available.length<count){seen=[];available=pool.slice();}const picked=shuffle(available).slice(0,count);writeSeen(id,[...seen,...picked.map(questionKey)],profile?.id);gameState={questions:picked,index:0,score:0,correct:0,wrong:0};drawQuestion();}
  function advanceQuestion(){if(!gameState)return;gameState.index++;if(gameState.index>=gameState.questions.length){save(currentGame,gameState.score);return;}drawQuestion();}
  function startQuestionClock(){let remaining=30;const time=$('[data-question-time]'),bar=$('[data-question-bar]');const paint=()=>{if(time)time.textContent=remaining+' s';if(bar)bar.style.width=(remaining/30*100)+'%';};paint();questionTimer=setInterval(()=>{remaining--;paint();if(remaining<=0){clearQuestionClocks();questionLocked=true;stage.querySelectorAll('[data-answer]').forEach(x=>x.disabled=true);const note=stage.querySelector('[data-question-message]');if(note)note.textContent='Temps écoulé ! 0 point pour cette question.';advanceTimeout=setTimeout(()=>{advanceTimeout=null;advanceQuestion();},850);}},1000);}
  function drawQuestion(){clearQuestionClocks();questionLocked=false;const raw=gameState.questions[gameState.index];const choices=shuffle(raw.a.map((text,index)=>({text,correct:index===raw.ok})));const q={...raw,a:choices.map(x=>x.text),ok:choices.findIndex(x=>x.correct)};gameState.currentQuestion=q;const id=currentGame;const titles={pipes:'🏗️ Gestionnaire de chantier expert',diagnostic:'🕵️ Diagnostic de panne expert',heating:'🔥 Défi chauffage',vmc_expert:'🌬️ Expert VMC',flow_calc:'📐 Calculs de débit',site_master:'🏗️ Chef de chantier'};const total=gameState.questions.length;stageMsg('<h4>'+(titles[id]||(id==='quiz'?'🧰 Quiz plomberie':'🚿 Répare la salle de bain'))+'</h4><p class="as-game-hint">Question '+(gameState.index+1)+'/'+total+'</p><div class="as-question-clock"><div><strong data-question-time>30 s</strong><span> pour répondre</span></div><div class="as-question-track"><i data-question-bar></i></div></div><h4>'+q.q+'</h4><div class="as-answer-list">'+q.a.map((a,i)=>'<button type="button" data-answer="'+i+'">'+safe(a)+'</button>').join('')+'</div><p class="as-game-hint">Score : '+gameState.score+' points · Bonnes réponses : '+gameState.correct+' · Erreurs : '+gameState.wrong+'</p><p class="as-question-message" data-question-message aria-live="polite"></p><button type="button" class="secondary" data-game-back>Quitter</button>');startQuestionClock();}
