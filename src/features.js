@@ -51,7 +51,7 @@ async function syncOffline(db,user) {
   for(const item of reportRows){
     const p=item.payload;
     try{
-      const a=await db.from('attendance').upsert({employee_id:user.id,site_id:p.site,work_date:p.date,status:p.attendance},{onConflict:'employee_id,work_date'}).select('id').single();
+      const a=await db.from('attendance').upsert({employee_id:user.id,site_id:p.site,work_date:p.date,status:p.attendance,delay_minutes:p.delay_minutes||0,delay_reason:p.delay_reason||null},{onConflict:'employee_id,work_date'}).select('id').single();
       if(a.error)throw a.error;
       let reportId=null;
       const existing=await db.from('daily_reports').select('id').eq('offline_client_id',item.id).maybeSingle();
