@@ -26,24 +26,25 @@ async function removeItem(store,id) {
   await new Promise((resolve,reject)=>{const tx=d.transaction(store,'readwrite');tx.objectStore(store).delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
   d.close();
 }
+async function updatePendingCounter(){try{const n=(await getItems('reports')).length+(await getItems('clock')).length;document.querySelectorAll('[data-offline-count]').forEach(x=>x.textContent=String(n));}catch(_){}}
 const openClockKey='asbatipro_open_clock';
 function getOpenClock(){try{return JSON.parse(localStorage.getItem(openClockKey)||'null');}catch{return null;}}
 function setOpenClock(value){if(value)localStorage.setItem(openClockKey,JSON.stringify(value));else localStorage.removeItem(openClockKey);}
 async function queueReport(payload) {
   const id=crypto.randomUUID();
   await storeItem('reports',{id,created_at:new Date().toISOString(),payload});
-  return id;
+  await updatePendingCounter();return id;
 }
 async function queueClockIn(siteId) {
   const id=crypto.randomUUID(),clock_in=new Date().toISOString(),work_date=new Date().toLocaleDateString('en-CA');
   await storeItem('clock',{id,action:'in',client_request_id:id,site_id:siteId,clock_in,work_date,created_at:clock_in});
   setOpenClock({mode:'queued',client_request_id:id,site_id:siteId,clock_in});
-  return id;
+  await updatePendingCounter();return id;
 }
 async function queueClockOut() {
   const open=getOpenClock();if(!open)return;
   await storeItem('clock',{id:crypto.randomUUID(),action:'out',client_request_id:open.client_request_id||null,time_entry_id:open.id||null,clock_out:new Date().toISOString(),created_at:new Date().toISOString()});
-  setOpenClock(null);
+  setOpenClock(null);await updatePendingCounter();
 }
 async function syncOffline(db,user) {
   if(!db||!user||!navigator.onLine||!window.indexedDB)return;
