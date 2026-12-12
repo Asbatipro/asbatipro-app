@@ -9,6 +9,70 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;const b=document.querySelector('#installApp');if(b){b.hidden=true;b.textContent='Application installée';}});
 const cfg=window.ASBATIPRO_CONFIG||{}, db=cfg.url&&cfg.anonKey?createClient(cfg.url,cfg.anonKey):null, app=document.querySelector('#app');
 
+/* Rapport patron : ouverture déléguée en capture pour rester active après les rerendus. */
+if(!window.__asReportViewerBound){
+ window.__asReportViewerBound=true;
+ document.addEventListener('click',async event=>{
+  const button=event.target.closest?.('.report-view');
+  if(!button)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const id=button.dataset.id,box=document.getElementById('reportDetail-'+id);
+  if(!box){alert('Zone du rapport introuvable. Recharge la page.');return;}
+  if(box.dataset.loading==='1')return;
+  if(box.dataset.loaded==='1'&&!box.hidden){box.hidden=true;box.style.display='none';button.textContent='Voir le rapport';return;}
+  box.hidden=false;box.style.display='block';box.dataset.loading='1';button.disabled=true;button.textContent='Chargement…';
+  box.innerHTML='<div class="report-detail-card"><p>Chargement du rapport…</p></div>';
+  try{
+   const {data:r,error}=await db.from('daily_reports').select('*').eq('id',id).maybeSingle();
+   if(error)throw error;if(!r)throw new Error('Rapport introuvable ou accès refusé.');
+   const [empRes,siteRes,tasksRes,mediaRes,attRes]=await Promise.all([
+    db.from('profiles').select('full_name').eq('id',r.employee_id).maybeSingle(),
+    db.from('sites').select('name').eq('id',r.site_id).maybeSingle(),
+    db.from('report_tasks').select('*').eq('report_id',id),
+    db.from('report_photos').select('*').eq('report_id',id),
+    r.attendance_id?db.from('attendance').select('status,absence_reason').eq('id',r.attendance_id).maybeSingle():Promise.resolve({data:null,error:null})
+   ]);
+   for(const x of [empRes,siteRes,tasksRes,mediaRes,attRes])if(x.error)throw x.error;
+   const tasks=tasksRes.data||[],media=mediaRes.data||[];
+   let html='<div class="report-detail-card"><h3>Rapport journalier – AS BatiPro</h3>';
+   const line=(label,value)=>'<p><b>'+label+' :</b> '+esc(value===null||value===undefined||value===''?'—':String(value))+'</p>';
+   html+=line('Salarié',empRes.data?.full_name||'Salarié');
+   html+=line('Date',r.work_date?new Date(r.work_date+'T12:00:00').toLocaleDateString('fr-FR'):'—');
+   html+=line('Chantier',siteRes.data?.name||'Chantier');
+   html+=line('Bâtiment',r.building);html+=line('Logement',r.unit_number);
+   html+=line('Statut',r.status);html+=line('Présence',attRes.data?.status||'Non renseignée');
+   html+='<h4>Travaux et quantités remplis</h4>';
+   html+=tasks.length?tasks.map(t=>'<p class="report-task-line">☑ '+esc(t.task_name)+' — <b>'+esc(String(t.quantity))+' '+esc(t.unit)+'</b></p>').join(''):'<p>Aucune tâche détaillée enregistrée dans ce rapport.</p>';
+   html+='<h4>Commentaire / compte rendu écrit</h4><div style="white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f4f7fa;border-radius:8px">'+esc(r.details||r.comment||'Aucun texte saisi.')+'</div>';
+   if(r.details&&r.comment&&r.details!==r.comment)html+='<p><b>Commentaire complémentaire :</b></p><div style="white-space:pre-wrap">'+esc(r.comment)+'</div>';
+   html+='<h4>Photos et vidéos</h4>';
+   if(media.length){
+    for(const m of media){
+     let url=null;
+     const signed=await db.storage.from('chantier-photos').createSignedUrl(m.storage_path,3600);
+     if(!signed.error)url=signed.data?.signedUrl;
+     if(!url){html+='<p>Fichier enregistré mais lien impossible à ouvrir : '+esc(m.file_name)+'</p>';continue;}
+     const video=(m.media_type||'').toLowerCase().includes('video')||/\.(mp4|mov|webm|m4v)$/i.test(m.file_name||'');
+     html+=video?'<p><a target="_blank" rel="noopener" href="'+url+'">▶ Ouvrir '+esc(m.file_name)+'</a></p>':'<p><a target="_blank" rel="noopener" href="'+url+'"><img class="report-preview" style="max-width:100%;height:auto" src="'+url+'" alt="'+esc(m.file_name)+'"></a></p>';
+    }
+   }else html+='<p>Aucune photo ou vidéo jointe à ce rapport.</p>';
+   html+='<p><small>Rapport reçu le '+new Date(r.created_at).toLocaleString('fr-FR')+'</small></p></div>';
+   html+='<div class="report-export-actions"><button type="button" class="primary" data-report-print-now>Imprimer / enregistrer en PDF</button></div>';
+   box.innerHTML=html;box.dataset.loaded='1';button.textContent='Masquer le rapport';
+   box.querySelector('[data-report-print-now]').addEventListener('click',()=>{
+    const w=window.open('','_blank');if(!w){alert('Autorise les fenêtres pop-up pour créer le PDF.');return;}
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Rapport AS BatiPro</title><style>body{font:15px Arial;margin:24px;color:#20364a}.report-task-line{padding:8px;border-bottom:1px solid #ddd}.report-preview{max-width:100%;max-height:500px}</style></head><body>'+box.querySelector('.report-detail-card').outerHTML+'<script>window.onload=()=>window.print();<\\/script></body></html>');w.document.close();
+   });
+   box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(err){
+   console.error('Rapport AS BatiPro',err);
+   box.innerHTML='<div class="report-detail-card"><h3>Erreur d’ouverture du rapport</h3><p style="overflow-wrap:anywhere">'+esc(err?.message||String(err))+'</p><button type="button" class="secondary" data-report-retry-now>Réessayer</button></div>';
+   box.querySelector('[data-report-retry-now]').onclick=()=>{box.dataset.loaded='';box.hidden=true;button.click();};
+  }finally{box.dataset.loading='0';button.disabled=false;}
+ },true);
+}
+
+
 /* Création chantier en capture globale : fonctionne même si le panneau admin est rerendu. */
 document.addEventListener('submit',async event=>{
  const form=event.target;
