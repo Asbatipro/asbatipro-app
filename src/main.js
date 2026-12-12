@@ -1018,7 +1018,32 @@ document.querySelectorAll('.site-archive').forEach(btn=>btn.addEventListener('cl
  document.querySelectorAll('.supply-delete').forEach(btn=>btn.onclick=async()=>{if(!confirm('Supprimer définitivement cette fourniture ?'))return;btn.disabled=true;const {error}=await db.from('supply_requests').delete().eq('id',btn.dataset.id);if(error){alert('Suppression impossible : '+error.message);btn.disabled=false;return;}admin();});
  document.querySelectorAll('.supply-status-select').forEach(sel=>sel.onchange=async()=>{const {error}=await db.from('supply_requests').update({status:sel.value,updated_at:new Date().toISOString()}).eq('id',sel.dataset.id);if(error)alert(error.message);else admin();});
  document.querySelector('#adminReportDate')?.addEventListener('change',e=>{reportSelectedDate=e.currentTarget.value||new Date().toLocaleDateString('en-CA');admin();});
- document.querySelectorAll('.report-delete').forEach(btn=>btn.onclick=async()=>{const id=btn.dataset.id,name=btn.dataset.name;if(!confirm('Supprimer définitivement le rapport de '+name+' ? Les tâches et photos/vidéos associées seront également supprimées.'))return;if(!confirm('Confirmer une dernière fois la suppression de ce rapport ?'))return;btn.disabled=true;btn.textContent='Suppression…';const {data:media,error:mediaError}=await db.from('report_photos').select('storage_path').eq('report_id',id);if(mediaError){alert('Impossible de récupérer les pièces jointes : '+mediaError.message);btn.disabled=false;btn.textContent='Supprimer le rapport';return;}const paths=(media||[]).map(x=>x.storage_path).filter(Boolean);if(paths.length){const {error}=await db.storage.from('chantier-photos').remove(paths);if(error){alert('Suppression des photos impossible : '+error.message);btn.disabled=false;btn.textContent='Supprimer le rapport';return;}}const {error:taskError}=await db.from('report_tasks').delete().eq('report_id',id);if(taskError){alert('Suppression des tâches impossible : '+taskError.message);btn.disabled=false;btn.textContent='Supprimer le rapport';return;}const {error:photoError}=await db.from('report_photos').delete().eq('report_id',id);if(photoError){alert('Suppression des pièces jointes impossible : '+photoError.message);btn.disabled=false;btn.textContent='Supprimer le rapport';return;}const {error}=await db.from('daily_reports').delete().eq('id',id);if(error){alert('Suppression du rapport impossible : '+error.message);btn.disabled=false;btn.textContent='Supprimer le rapport';return;}alert('Rapport supprimé.');admin();});
+ document.querySelectorAll('.report-delete').forEach(btn=>btn.onclick=async event=>{
+  event.preventDefault();event.stopPropagation();
+  const id=btn.dataset.id,name=btn.dataset.name||'ce salarié';
+  if(!id){alert('Identifiant du rapport manquant. Recharge la page et réessaie.');return;}
+  if(!confirm('Supprimer définitivement le rapport de '+name+' ? Les tâches et photos/vidéos associées seront également supprimées.'))return;
+  btn.disabled=true;const original=btn.textContent;btn.textContent='Suppression…';
+  const fail=message=>{alert('Suppression impossible : '+message);btn.disabled=false;btn.textContent=original;};
+  try{
+   const {data:media,error:mediaError}=await db.from('report_photos').select('storage_path').eq('report_id',id);
+   if(mediaError)throw new Error('Lecture des pièces jointes : '+mediaError.message);
+   const paths=[...new Set((media||[]).map(x=>x.storage_path).filter(Boolean))];
+   if(paths.length){
+    const {error}=await db.storage.from('chantier-photos').remove(paths);
+    if(error)throw new Error('Suppression des fichiers : '+error.message);
+   }
+   const {error:taskError}=await db.from('report_tasks').delete().eq('report_id',id);
+   if(taskError)throw new Error('Suppression des tâches : '+taskError.message);
+   const {error:photoError}=await db.from('report_photos').delete().eq('report_id',id);
+   if(photoError)throw new Error('Suppression des références photos : '+photoError.message);
+   const {data:deleted,error:reportError}=await db.from('daily_reports').delete().eq('id',id).select('id');
+   if(reportError)throw new Error('Suppression du rapport : '+reportError.message);
+   if(!deleted?.length)throw new Error('Aucun rapport supprimé. Vérifie que tu es connecté avec le compte patron.');
+   alert('Rapport et pièces jointes supprimés.');
+   await admin();
+  }catch(err){fail(err.message||String(err));}
+ });
  document.querySelectorAll('.report-view').forEach(btn=>{btn.onclick=async event=>{
   event.preventDefault();event.stopPropagation();
   const id=btn.dataset.id,box=document.getElementById('reportDetail-'+id);
