@@ -15,13 +15,14 @@ function openOfflineDB(){return new Promise((resolve,reject)=>{const req=indexed
 async function queueOffline(item){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=d.transaction('queue','readwrite');tx.objectStore('queue').put(item);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});}
 async function readOfflineQueue(){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const q=d.transaction('queue').objectStore('queue').getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});}
 async function removeOfflineItem(id){const d=await openOfflineDB();return new Promise((resolve,reject)=>{const tx=d.transaction('queue','readwrite');tx.objectStore('queue').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+async function notifyAdminsOfIssue(issueId,siteId,title,description){try{const [{data:admins},{data:site}]=await Promise.all([db.from('profiles').select('id').eq('role','admin').eq('active',true),db.from('sites').select('name').eq('id',siteId).maybeSingle()]);for(const a of admins||[])sendPushNotification('issue',issueId,a.id,'Problème signalé sur chantier',((site?.name||'Chantier')+' · '+title+' : '+description).slice(0,240),'./');}catch(e){console.warn('Notification problème non envoyée',e);}}
 async function syncOfflineQueue(){
  if(!db||!navigator.onLine||!user)return;
  let queue=[];try{queue=await readOfflineQueue();}catch(e){console.warn('File hors connexion',e);return;}
  for(const item of queue){
   try{
    if(item.kind==='issue'){
-    const {error}=await db.from('site_issues').insert(item.payload);if(error)throw error;
+    const {data:created,error}=await db.from('site_issues').insert(item.payload).select('id').single();if(error)throw error;await notifyAdminsOfIssue(created.id,item.payload.site_id,item.payload.title,item.payload.description);
    }else if(item.kind==='photo'){
     const path=user.id+'/site-media/'+item.site_id+'/'+item.phase.toLowerCase()+'/'+Date.now()+'-'+item.file_name.replace(/[^a-zA-Z0-9._-]/g,'_');
     const up=await db.storage.from('chantier-photos').upload(path,item.blob,{contentType:item.content_type||'image/jpeg',upsert:false});if(up.error)throw up.error;
@@ -63,7 +64,7 @@ if(!window.__asSiteToolsBound){
    if(issue){
     const payload={site_id,employee_id:user.id,title:String(fd.get('title')),description:String(fd.get('description')||'').trim(),severity:String(fd.get('severity')||'Normale')};
     if(!payload.description)throw new Error('Décris le problème.');
-    if(navigator.onLine){const {error}=await db.from('site_issues').insert(payload);if(error)throw error;}
+    if(navigator.onLine){const {data:created,error}=await db.from('site_issues').insert(payload).select('id').single();if(error)throw error;await notifyAdminsOfIssue(created.id,site_id,payload.title,payload.description);}
     else await queueOffline({id:crypto.randomUUID(),kind:'issue',payload});
     form.reset();if(out)out.textContent=navigator.onLine?'Problème envoyé au patron.':'Problème enregistré sur ce téléphone. Il sera envoyé dès le retour d’Internet.';
     await loadSiteIssueLists();
