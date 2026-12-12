@@ -141,7 +141,7 @@ export function mountFeaturePanels({main,db,user,profile,sites=[],reloadClock}){
     if(r.error)throw r.error;return r.data||[];
   }
   async function loadSkills(){
-    const r=await db.from('employee_skills').select('*,profiles(full_name)').order('skill_name');
+    const r=await db.from('employee_skills').select('*,profiles!employee_skills_employee_id_fkey(full_name)').order('skill_name');
     if(r.error){const b=q('[data-skills-list]')||q('[data-my-skills]');if(b)b.textContent=r.error.message;return;}
     const rows=r.data||[],box=q('[data-skills-list]')||q('[data-my-skills]');
     if(box)box.innerHTML=rows.length?rows.map(x=>'<article class="report-row"><div><b>'+esc(x.profiles?.full_name||'')+' · '+esc(x.skill_name)+'</b><small>'+esc(x.skill_level)+' · '+esc(x.training_name||x.qualification_name||'')+'</small><small>'+esc(x.notes||'')+(x.expires_on?' · Expire le '+esc(x.expires_on):'')+'</small></div></article>').join(''):'Aucune compétence enregistrée.';
@@ -164,7 +164,7 @@ export function mountFeaturePanels({main,db,user,profile,sites=[],reloadClock}){
     const selects=panel.querySelectorAll('[name="tool_id"]');
     selects.forEach(s=>s.innerHTML='<option value="">Choisir un outil</option>'+rows.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' · '+esc(x.profiles?.full_name||'En stock')+'</option>').join(''));
     if(admin&&q('[data-tool-history]')){
-      const m=await db.from('tool_movements').select('*,profiles(full_name),tools_inventory(name)').order('created_at',{ascending:false}).limit(100);
+      const m=await db.from('tool_movements').select('*,profiles!tool_movements_employee_id_fkey(full_name),tools_inventory(name)').order('created_at',{ascending:false}).limit(100);
       if(!m.error&&m.data?.length)box.insertAdjacentHTML('beforeend',m.data.map(x=>'<small>'+new Date(x.created_at).toLocaleDateString('fr-FR')+' · '+esc(x.profiles?.full_name||'')+' · '+esc(x.movement_type)+' · '+esc(x.tools_inventory?.name||'')+' · Qté '+x.quantity+'</small>').join(''));
     }
   }
@@ -189,7 +189,7 @@ export function mountFeaturePanels({main,db,user,profile,sites=[],reloadClock}){
   }
   async function loadSav(){
     const box=q('[data-sav-list]');if(!box)return;
-    const r=await db.from('service_interventions').select('*,sites(name),profiles(full_name)').order('created_at',{ascending:false}).limit(100);if(r.error){box.textContent=r.error.message;return;}
+    const r=await db.from('service_interventions').select('*,sites(name),profiles!service_interventions_assigned_to_fkey(full_name)').order('created_at',{ascending:false}).limit(100);if(r.error){box.textContent=r.error.message;return;}
     box.innerHTML=(r.data||[]).map(x=>'<article class="report-row"><div><b>'+esc(x.client_name)+' · '+esc(x.priority)+'</b><small>'+esc(x.sites?.name||'')+' · '+esc(x.profiles?.full_name||'Non attribué')+' · '+esc(x.status)+'</small><p>'+esc(x.description)+'</p><small>'+esc(x.client_phone||'')+' · '+esc(x.resolution||'')+'</small></div><select data-sav-status="'+x.id+'">'+['À planifier','Planifiée','En cours','Terminée','Annulée'].map(s=>'<option '+(x.status===s?'selected':'')+'>'+s+'</option>').join('')+'</select></article>').join('')||'Aucune intervention SAV.';
     box.querySelectorAll('[data-sav-status]').forEach(s=>s.onchange=async()=>{const u=await db.from('service_interventions').update({status:s.value,updated_at:new Date().toISOString()}).eq('id',s.dataset.savStatus);if(u.error)alert(u.error.message);});
   }
