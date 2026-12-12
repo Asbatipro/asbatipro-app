@@ -636,7 +636,34 @@ async function history(){
  const {data,error}=await db.from('daily_reports').select('id,work_date,building,unit_number,comment,edit_until,sites(name)').eq('employee_id',user.id).order('created_at',{ascending:false}).limit(30);
  const box=document.querySelector('#history');if(!box)return;
  if(error){box.textContent=error.message;return;}
- box.innerHTML=data?.length?data.map(r=>`<article class="report-row"><div><b>${r.work_date} · ${esc(r.sites?.name||'')}</b><small>${esc([r.building&&'Bâtiment '+r.building,r.unit_number&&'Logement '+r.unit_number].filter(Boolean).join(' · '))}</small><small>${esc(r.comment||'')}</small></div><span>${r.edit_until&&new Date(r.edit_until)>new Date()?'Modifiable jusqu’à '+new Date(r.edit_until).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Verrouillé'}</span></article>`).join(''):'Aucun compte-rendu pour le moment.';
+ box.innerHTML=data?.length?data.map(r=>{const open=r.edit_until&&new Date(r.edit_until)>new Date();return `<article class="report-row"><div><b>${r.work_date} · ${esc(r.sites?.name||'')}</b><small>${esc([r.building&&'Bâtiment '+r.building,r.unit_number&&'Logement '+r.unit_number].filter(Boolean).join(' · '))}</small><small>${esc(r.comment||'')}</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${open?'<button type="button" class="secondary employee-report-edit" data-id="'+r.id+'">Modifier mon rapport</button><button type="button" class="danger employee-report-delete" data-id="'+r.id+'">Supprimer mon rapport</button>':'<span class="muted">Délai de modification terminé</span>'}</div><div class="employee-report-editor" id="employeeReportEditor-${r.id}" hidden></div></div><span>${open?'Modifiable jusqu’à '+new Date(r.edit_until).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'Verrouillé'}</span></article>`}).join(''):'Aucun compte-rendu pour le moment.';
+ box.querySelectorAll('.employee-report-edit').forEach(btn=>btn.onclick=()=>openEmployeeReportEditor(btn.dataset.id));
+ box.querySelectorAll('.employee-report-delete').forEach(btn=>btn.onclick=()=>deleteEmployeeReport(btn.dataset.id,btn));
+}
+async function openEmployeeReportEditor(id){
+ const box=document.querySelector('#employeeReportEditor-'+id);if(!box)return;
+ box.hidden=false;box.innerHTML='<p>Chargement du rapport…</p>';
+ try{
+  const [{data:r,error:re},{data:tasks,error:te}]=await Promise.all([db.from('daily_reports').select('id,building,unit_number,comment,edit_until').eq('id',id).eq('employee_id',user.id).maybeSingle(),db.from('report_tasks').select('id,task_name,quantity,unit').eq('report_id',id)]);
+  if(re)throw re;if(te)throw te;if(!r)throw new Error('Rapport introuvable.');
+  if(!r.edit_until||new Date(r.edit_until)<=new Date())throw new Error('Le délai de modification est terminé.');
+  box.innerHTML='<form class="employee-report-edit-form" style="display:grid;gap:10px"><label>Bâtiment<input name="building" value="'+esc(r.building||'')+'"></label><label>Logement<input name="unit_number" value="'+esc(r.unit_number||'')+'"></label><label>Commentaire<textarea name="comment" rows="3">'+esc(r.comment||'')+'</textarea></label><h4>Travaux et quantités</h4>'+(tasks||[]).map(t=>'<label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+esc(t.task_name)+'<input type="number" step="0.01" min="0" name="qty_'+t.id+'" value="'+Number(t.quantity||0)+'" style="max-width:110px"><small>'+esc(t.unit||'unité')+'</small></label>').join('')+'<button class="primary" type="submit">Enregistrer les modifications</button><button class="secondary" type="button" data-close-editor>Fermer</button><p class="employee-report-edit-notice" aria-live="polite"></p></form>';
+  const form=box.querySelector('form');form.querySelector('[data-close-editor]').onclick=()=>{box.hidden=true;};
+  form.onsubmit=async e=>{e.preventDefault();const out=form.querySelector('.employee-report-edit-notice'),f=new FormData(form);out.textContent='Enregistrement…';const {error}=await db.from('daily_reports').update({building:String(f.get('building')||'').trim()||null,unit_number:String(f.get('unit_number')||'').trim()||null,comment:String(f.get('comment')||'').trim()||null}).eq('id',id).eq('employee_id',user.id);if(error){out.textContent='Erreur : '+error.message;return;}for(const t of tasks||[]){const qty=Number(f.get('qty_'+t.id));const upd=await db.from('report_tasks').update({quantity:qty}).eq('id',t.id);if(upd.error){out.textContent='Rapport modifié, mais quantité non enregistrée : '+upd.error.message;return;}}out.textContent='Modifications enregistrées.';await history();};
+ }catch(err){box.innerHTML='<p class="notice error">'+esc(err.message||String(err))+'</p>';}
+}
+async function deleteEmployeeReport(id,btn){
+ if(!confirm('Supprimer définitivement ton rapport et ses photos/vidéos ?'))return;
+ btn.disabled=true;btn.textContent='Suppression…';
+ try{
+  const {data:media,error:me}=await db.from('report_photos').select('storage_path').eq('report_id',id);if(me)throw me;
+  const paths=[...new Set((media||[]).map(x=>x.storage_path).filter(Boolean))];
+  if(paths.length){const {error}=await db.storage.from('chantier-photos').remove(paths);if(error)throw error;}
+  const {error:te}=await db.from('report_tasks').delete().eq('report_id',id);if(te)throw te;
+  const {error:pe}=await db.from('report_photos').delete().eq('report_id',id);if(pe)throw pe;
+  const {data:deleted,error:de}=await db.from('daily_reports').delete().eq('id',id).eq('employee_id',user.id).select('id');if(de)throw de;if(!deleted?.length)throw new Error('Suppression refusée ou délai expiré.');
+  await history();
+ }catch(err){alert('Suppression impossible : '+(err.message||String(err)));btn.disabled=false;btn.textContent='Supprimer mon rapport';}
 }
 async function send(e){
  e.preventDefault();const form=e.currentTarget;const f=new FormData(form),site=f.get('site'),date=f.get('date'),picker=form.querySelector('#mediaFiles'),files=Array.from(picker?.files||[]);
