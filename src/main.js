@@ -541,30 +541,51 @@ async function loadSitePlans(siteId){
 let appointmentEmployees=[];
 async function loadAppointments(){const boxes=['#appointmentList','#employeeAppointmentList'].map(sel=>document.querySelector(sel)).filter(Boolean);if(!boxes.length)return;const {data,error}=await db.from('appointments').select('*').order('appointment_at',{ascending:true}).limit(100);if(error){boxes.forEach(b=>b.textContent=error.message);return;}const names=new Map(appointmentEmployees.map(e=>[e.id,e.full_name]));const now=Date.now(),future=(data||[]).filter(a=>new Date(a.appointment_at).getTime()>=now),past=(data||[]).filter(a=>new Date(a.appointment_at).getTime()<now);const render=a=>{const assigned=a.assigned_to?'<small>Attribué à : <b>'+esc(names.get(a.assigned_to)||'salarié')+'</b></small>':'<small class="muted">Non attribué</small>';const assign=profile?.role==='admin'?'<label>Transférer à un salarié<select class="appointment-assign" data-id="'+a.id+'"><option value="">Non attribué</option>'+appointmentEmployees.map(e=>'<option value="'+e.id+'" '+(a.assigned_to===e.id?'selected':'')+'>'+esc(e.full_name)+'</option>').join('')+'</select></label>':'';return '<article class="report-row"><div><b>'+esc(a.title)+'</b><small>'+new Date(a.appointment_at).toLocaleString('fr-FR')+'</small>'+(a.client_name?'<small>Client : '+esc(a.client_name)+'</small>':'')+(a.phone?'<small>Tél. : '+esc(a.phone)+'</small>':'')+(a.address?'<small>'+esc(a.address)+'</small>':'')+(a.note?'<small>'+esc(a.note)+'</small>':'')+assigned+assign+'</div><button type="button" class="danger appointment-delete" data-id="'+a.id+'">Supprimer</button></article>';};const html=(future.length?future.map(render).join(''):'<p class="muted">Aucun rendez-vous à venir.</p>')+(past.length?'<details><summary>Rendez-vous passés ('+past.length+')</summary>'+past.map(render).join('')+'</details>':'');boxes.forEach(box=>{box.innerHTML=html;box.querySelectorAll('.appointment-assign').forEach(sel=>sel.onchange=async()=>{sel.disabled=true;const {error}=await db.from('appointments').update({assigned_to:sel.value||null}).eq('id',sel.dataset.id);if(error){alert('Transfert impossible : '+error.message);sel.disabled=false;return;}loadAppointments();});box.addEventListener('click',async e=>{const b=e.target.closest('.appointment-delete');if(!b)return;if(!confirm('Supprimer ce rendez-vous ?'))return;const {error}=await db.from('appointments').delete().eq('id',b.dataset.id);if(error)alert(error.message);else loadAppointments();},{once:true});});}
 let attendanceMonth=new Date();let attendanceEmployeeId='';let attendanceSelectedDate=new Date().toLocaleDateString('en-CA');let attendancePickerOpen=false;let adminEmployeeAttendanceMonth=new Date();let employeeAttendanceEmployeeId='';let employeeAttendanceSelectedDate=new Date().toLocaleDateString('en-CA');let employeeAttendancePickerOpen=false;let reportSelectedDate=new Date().toLocaleDateString('en-CA');
-/* Gestion centralisée des clics calendrier : reste active même après chaque reconstruction de l'écran */
+/* Ouverture directe du menu de présence : aucun rerendu de page au clic sur une date */
 if(!window.__asAttendanceCalendarClickBound){
  window.__asAttendanceCalendarClickBound=true;
- document.addEventListener('click',async event=>{
+ document.addEventListener('click',event=>{
   const day=event.target.closest?.('.att-day');
   if(!day)return;
   event.preventDefault();
   event.stopImmediatePropagation();
   const isEmployee=day.classList.contains('emp-att-day');
-  if(isEmployee){
-   employeeAttendanceSelectedDate=day.dataset.date;
-   employeeAttendancePickerOpen=true;
+  const date=day.dataset.date;
+  if(isEmployee)employeeAttendanceSelectedDate=date;else attendanceSelectedDate=date;
+  document.querySelectorAll('.attendance-quick-edit-global').forEach(node=>node.remove());
+  const popup=document.createElement('div');
+  popup.className='attendance-quick-edit attendance-quick-edit-global';
+  popup.setAttribute('role','dialog');
+  popup.setAttribute('aria-label','Choisir la présence');
+  const title=new Date(date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  popup.innerHTML='<b>'+title+'</b><div class="attendance-quick-buttons"><button type="button" data-status="Présent"><span>🟩</span>Présent</button><button type="button" data-status="Demi-journée"><span>🟧</span>Demi-journée</button><button type="button" data-status="'+(isEmployee?'Absent':'Absent non justifié')+'"><span>🟥</span>Absent</button></div><div class="attendance-quick-notice" aria-live="polite"></div>';
+  document.body.appendChild(popup);
+  popup.querySelectorAll('button[data-status]').forEach(button=>button.addEventListener('click',async()=>{
+   const notice=popup.querySelector('.attendance-quick-notice');
+   popup.querySelectorAll('button').forEach(item=>item.disabled=true);
+   notice.textContent='Enregistrement…';
+   const status=button.dataset.status;
+   let result;
+   if(isEmployee){
+    result=await db.from('attendance').upsert({employee_id:employeeAttendanceEmployeeId,work_date:date,status},{onConflict:'employee_id,work_date'});
+   }else{
+    result=await db.from('manager_attendance').upsert({employee_id:attendanceEmployeeId,work_date:date,status,created_by:user.id,updated_at:new Date().toISOString()},{onConflict:'employee_id,work_date'});
+   }
+   if(result.error){
+    notice.textContent='Erreur : '+result.error.message;
+    popup.querySelectorAll('button').forEach(item=>item.disabled=false);
+    return;
+   }
+   if(isEmployee)employeeAttendancePickerOpen=false;else attendancePickerOpen=false;
+   popup.remove();
    await admin();
-   keepAdminPanel('.employee-attendance-admin');
-   const popup=document.querySelector('.employee-attendance-admin .attendance-quick-edit');
-   if(popup){document.body.appendChild(popup);popup.classList.add('attendance-quick-edit-global');}
-  }else{
-   attendanceSelectedDate=day.dataset.date;
-   attendancePickerOpen=true;
-   await admin();
-   keepAdminPanel('.attendance-register');
-   const popup=document.querySelector('.attendance-register .attendance-quick-edit');
-   if(popup){document.body.appendChild(popup);popup.classList.add('attendance-quick-edit-global');}
-  }
+   keepAdminPanel(isEmployee?'.employee-attendance-admin':'.attendance-register');
+  }));
+  document.addEventListener('click',function closeAttendancePopup(e){
+   if(!popup.isConnected||popup.contains(e.target)||e.target.closest?.('.att-day'))return;
+   popup.remove();
+   document.removeEventListener('click',closeAttendancePopup,true);
+  },true);
  },true);
 }
 async function admin(){
