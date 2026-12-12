@@ -530,7 +530,45 @@ function setupAppNavigation(){
 function notice(m,bad=false){let e=document.querySelector('#notice');if(e){e.textContent=m;e.className=bad?'notice error':'notice';}}
 function keepAdminPanel(selector){const main=document.querySelector('main'),target=main?.querySelector(selector),home=document.querySelector('#asHomeDashboard');if(!main||!target)return;if(home)home.hidden=true;main.querySelectorAll(':scope > section').forEach(p=>{if(!p.classList.contains('welcome')&&!p.classList.contains('stats'))p.hidden=p!==target;});target.hidden=false;window.scrollTo({top:target.getBoundingClientRect().top+window.scrollY-12,behavior:'smooth'});}
 function base64UrlToUint8Array(value){const padding='='.repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
-async function enablePushNotifications(){const status=document.querySelector('#pushStatus'),button=document.querySelector('#enablePush');if(status)status.textContent='Demande d’activation en cours…';if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){if(status)status.textContent='Ce téléphone ou navigateur ne prend pas en charge les notifications push.';return;}if(Notification.permission==='denied'){if(status)status.textContent='Les notifications sont bloquées dans les réglages du téléphone. Autorise-les pour AS BatiPro.';return;}if(button)button.disabled=true;try{const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(permission!=='granted'){if(status)status.textContent='Autorisation refusée. Active les notifications dans les réglages du téléphone.';return;}const registration=await navigator.serviceWorker.ready;let subscription=await registration.pushManager.getSubscription();if(!subscription){const {data,error}=await db.functions.invoke('push-notify',{body:{action:'public_key'}});if(error||!data?.publicKey)throw new Error(data?.error||error?.message||'Clé de notification indisponible.');subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(data.publicKey)});}const {error}=await db.functions.invoke('push-notify',{body:{action:'subscribe',subscription:subscription.toJSON()}});if(error){let detail=error.message||'Erreur serveur';try{const payload=await error.context?.json?.();if(payload?.error)detail=payload.error;}catch(_){}throw new Error(detail);}const check=await db.functions.invoke('push-notify',{body:{action:'status'}});if(check.error||!check.data?.registered)throw new Error('Le téléphone a reçu l’autorisation, mais le serveur ne confirme pas son enregistrement.');if(status)status.textContent='Confirmé : téléphone enregistré sur le serveur. Les alertes peuvent arriver même lorsque AS BatiPro est fermée.';}catch(err){if(status)status.textContent='Activation impossible : '+(err.message||'réessaie.');}finally{if(button)button.disabled=false;}}
+async function enablePushNotifications(){
+ const status=document.querySelector('#pushStatus'),button=document.querySelector('#enablePush');
+ const step=message=>{if(status)status.textContent=message;};
+ const wait=(promise,label,ms=12000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' : délai dépassé')),ms))]);
+ step('Étape 1/4 : vérification du navigateur…');
+ if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window)){step('Ce navigateur ne prend pas en charge les notifications push. Ouvre AS BatiPro directement dans Chrome.');return;}
+ if(!db){step('Connexion au serveur indisponible. Recharge AS BatiPro puis réessaie.');return;}
+ if(Notification.permission==='denied'){step('Les notifications sont bloquées dans les réglages Android/Chrome. Autorise-les pour AS BatiPro puis réessaie.');return;}
+ if(button)button.disabled=true;
+ try{
+  step('Étape 2/4 : autorisation des notifications…');
+  const permission=Notification.permission==='granted'?'granted':await wait(Notification.requestPermission(),'Autorisation Android/Chrome');
+  if(permission!=='granted'){step('Autorisation non accordée. Vérifie les réglages de notifications du navigateur.');return;}
+  step('Étape 3/4 : démarrage du service de notifications…');
+  let registration=await wait(navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js'),'Installation du service de notifications');
+  if(!registration.active){
+   await wait(navigator.serviceWorker.ready,'Activation du service de notifications');
+   registration=await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+  }
+  if(!registration)throw new Error('Le service de notifications ne s’est pas installé. Ouvre le site dans Chrome, pas dans l’aperçu intégré.');
+  await wait(registration.update(),'Mise à jour du service de notifications').catch(()=>{});
+  if(!registration.active)await wait(navigator.serviceWorker.ready,'Activation du service de notifications');
+  registration=await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL)||registration;
+  let subscription=await wait(registration.pushManager.getSubscription(),'Lecture de l’abonnement');
+  if(!subscription){
+   step('Étape 4/4 : création de l’abonnement sur ce téléphone…');
+   const {data,error}=await wait(db.functions.invoke('push-notify',{body:{action:'public_key'}}),'Connexion au serveur AS BatiPro');
+   if(error||!data?.publicKey)throw new Error(data?.error||error?.message||'Le serveur ne fournit pas la clé de notification.');
+   subscription=await wait(registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlToUint8Array(data.publicKey)}),'Création de l’abonnement Android');
+  }
+  step('Étape 4/4 : enregistrement sur le serveur AS BatiPro…');
+  const {error}=await wait(db.functions.invoke('push-notify',{body:{action:'subscribe',subscription:subscription.toJSON()}}),'Enregistrement sur le serveur');
+  if(error){let detail=error.message||'Erreur serveur';try{const payload=await error.context?.json?.();if(payload?.error)detail=payload.error;}catch(_){}throw new Error(detail);}
+  const check=await wait(db.functions.invoke('push-notify',{body:{action:'status'}}),'Vérification finale sur le serveur');
+  if(check.error||!check.data?.registered)throw new Error('Le serveur ne confirme pas l’enregistrement de ce téléphone.');
+  step('Confirmé : ce téléphone est enregistré sur le serveur et prêt à recevoir les alertes.');
+ }catch(err){step('Échec : '+(err.message||'erreur inconnue')+'. Envoie une capture de ce message.');}
+ finally{if(button)button.disabled=false;}
+}
 async function sendPushNotification(eventType,recordId,targetUserId,title,message,url){if(!targetUserId)return;try{const {data,error}=await db.functions.invoke('push-notify',{body:{action:'send',eventType,recordId,targetUserId,title,message,url:url||'./'}});if(error)console.warn('Push AS BatiPro non envoyé:',error.message);else if(data?.error)console.warn('Push AS BatiPro:',data.error);}catch(err){console.warn('Push AS BatiPro:',err);}}
 async function loadNotifications(){
  if(!db||!user)return;
