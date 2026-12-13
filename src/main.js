@@ -249,8 +249,55 @@ document.addEventListener('click',event=>{
  event.preventDefault();event.stopPropagation();
  window.asBatiProOpenReport(button);
 },true);
-const TASKS=["Pose évier","Pose douche","Pose baignoire","Pose lavabo standard","Pose lavabo avec meuble vasque","Pose WC","Pose WC Geberit","Pose lave-mains","Pose LL (lave-linge)","Pose LV (lave-vaisselle)","Pose robinetterie","Pose vanne","Réseau gaz / raccordement gaz","Terre","Multicouche","Cuivre","PER","PVC","Fonte","Colonne eau froide","Colonne eau chaude","Chute PVC","Cabine de douche","Tablier de baignoire","Tête thermostatique + robinet","Pose radiateur","Purge radiateur","Colonne chauffage acier noir","Colonne chauffage","Sèche-serviette","Ballon d’eau chaude","Chaudière","Pompe à chaleur","Sous-station","Caisson VMC collectif","Caisson VMC individuel","Gaines VMC","Bouche VMC","Entrée d’air","Raccordement VMC","Essais et réglages VMC"];
-const TASK_GROUPS=[{title:'PLOMBERIE',items:TASKS.slice(0,23)},{title:'CHAUFFAGE',items:TASKS.slice(23,33)},{title:'VMC',items:TASKS.slice(33)}];
+const TASK_GROUPS=[
+ {title:'PLOMBERIE – RÉSEAUX D’ALIMENTATION',items:[
+  'Cuivre Ø12','Cuivre Ø14','Cuivre Ø16','Cuivre Ø18','Cuivre Ø22','Cuivre Ø28','Cuivre Ø35','Cuivre Ø42','Cuivre Ø54',
+  'Multicouche Ø16','Multicouche Ø20','Multicouche Ø26','Multicouche Ø32','Multicouche Ø40','Multicouche Ø50','Multicouche Ø63',
+  'PER Ø50','PER Ø75','PER Ø100/110','PER Ø125','PER Ø160',
+  'Création alimentation eau lave-linge – fourniture comprise','Nourrice simple (collecteur nu)','Nourrice équipée (vannes + départs)','Création piquage réseau EF/ECS',
+  'Robinet d’arrêt Ø15 à Ø26','Vanne d’arrêt gros diamètre Ø32 à Ø54','Réducteur de pression avec manomètre','Clapet anti-retour Ø15 à Ø26',
+  'Compteur d’eau – pose','Compteur d’énergie thermique – pose','Groupe de maintien de pression – pose','Groupe de remplissage / appoint automatique – pose'
+ ]},
+ {title:'ÉVACUATIONS – PVC / EAUX PLUVIALES',items:[
+  'PVC Ø32','PVC Ø40','PVC Ø50','PVC Ø75','PVC Ø100/110','PVC Ø125','PVC Ø160','PVC Ø200',
+  'Chute PVC','Culotte PVC','Siphon (évier, lavabo, machine)','Vidange / remplissage réseau appartement','Vidange / remplissage colonne / immeuble',
+  'Raccordement sur attente existante','Adaptation réseau / reprise ponctuelle','Carottage simple (cloison, brique, parpaing)','Carottage béton armé / dalle Ø50 à Ø160'
+ ]},
+ {title:'ÉQUIPEMENTS SANITAIRES',items:[
+  'Ensemble douche (receveur + paroi)','Lavabo','Ensemble évier / meuble cuisine','WC sur pied – robinet d’arrêt inclus','WC suspendu sur bâti-support – pose complète',
+  'Pose ballon ECS 130/150 L','Ballon mural 50–200 L – dépose + pose','Ballon sur socle 200–300 L – dépose + pose',
+  'Pose compteur d’eau – fourniture non comprise','Bouche VMC','Robinetterie sanitaire','Pose siphon','Pose robinet (puisage, machine, WC)',
+  'Baignoire – dépose + pose','Bac à douche – dépose + pose','Cabine de douche – dépose + pose','Radiateur – dépose + pose',
+  'Miroir – pose','Meuble vasque – pose','Mitigeur – pose','Barre d’appui PMR / siège de douche rabattable'
+ ]},
+ {title:'CHAUFFAGE',items:[
+  'Radiateur neuf – pose sur attentes existantes','Dépose + pose radiateur (remplacement à l’identique)',
+  'Pose robinet thermostatique (tête + corps)','Pose robinet simple','Pose tête thermostatique','Pose purgeur',
+  'Colonne chauffage acier noir','Colonne chauffage','Sèche-serviette','Chaudière murale gaz – remplacement','Chaudière au sol – remplacement',
+  'Calorifugeage PE Ø16','Calorifugeage PE Ø20','Calorifugeage PE Ø26','Calorifugeage PE Ø32','Calorifugeage PE Ø40','Calorifugeage PE Ø50','Calorifugeage PE Ø63','Calorifugeage PE Ø75',
+  'Calorifugeage équipement / corps de pompe','Calorifugeage ensemble de vannes','Vidange et remplissage sous-station','Équilibrage hydraulique sous-station',
+  'Vanne de régulation différentielle – pose','Séparateur combiné air et boues – pose','Disconnecteur / clapet antipollution – pose',
+  'Échangeur à plaques – pose hors manutention lourde','Dépose + pose échangeur à plaques à l’identique','Collecteur départ / retour préfabriqué – pose',
+  'Bouteille de découplage hydraulique – pose','Ballon tampon – pose hors grutage','Ballon de stockage ECS – pose hors grutage',
+  'Sonde de température – pose hors câblage','Servomoteur de vanne – pose hors câblage','Régulateur de chauffage – pose hors programmation complexe',
+  'Essais d’étanchéité et contrôles hydrauliques','Réglage / mise en service hydraulique pompes','Mise en service complète sous-station hors réglage fabricant'
+ ]},
+ {title:'VMC – VENTILATION',items:[
+  'Conduit rigide galva Ø125','Conduit rigide galva Ø160','Conduit rigide galva Ø200','Conduit rigide galva Ø250','Conduit rigide galva Ø315','Conduit rigide galva Ø400',
+  'Bouche extraction SDB / WC','Bouche extraction cuisine','Bouche autoréglable','Bouche hygroréglable type B','Entrée d’air acoustique / hygro sur menuiserie','Manchette / plénum de raccordement',
+  'Caisson VMC individuel – dépose + pose','Caisson VMC collectif – dépose + pose (hors grutage)','Raccordement aéraulique caisson (manchette souple)',
+  'Supportage / plot antivibratile / châssis','Piège à son / silencieux circulaire','Clapet coupe-feu (CCF) avec réarmement',
+  'Clapet anti-retour / registre de réglage','Grille extérieure façade / rejet toiture','Essais, équilibrage et mesures de dépression / débit'
+ ]},
+ {title:'GAZ',items:['Remplacement ROAI + flexible gaz','Réseau gaz / raccordement gaz','Contrôle du raccordement gaz']},
+ {title:'RÉSEAUX SPÉCIFIQUES – RÉHABILITATION LOURDE',items:[
+  'Fonte SMU EU/EV/EP insonorisée DN50 à DN200','Inox / acier électrozingué à sertir Ø15 à Ø54',
+  'PEHD électrosoudable – réseaux enterrés / colonnes montantes','Tubes acoustiques type Friaphon / Silere',
+  'Équilibrage hydraulique sous-station','Rinçage circuit chauffage hors produits / location matériel',
+  'Essais d’étanchéité et contrôles hydrauliques','Vidange / remplissage colonne / immeuble'
+ ]}
+];
+const TASKS=TASK_GROUPS.flatMap(group=>group.items);
 const UNITS=['ML','unité','m²','forfait'];
 const LANGS={fr:'Français',ar:'العربية',kab:'Taqbaylit',en:'English'};
 const TXT={
