@@ -529,3 +529,20 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .task-category .task-extra label{font-size:12px;font-weight:600;color:#526b80}
 .task-category .task-extra input,.task-category .task-extra select{width:100%;min-width:0;margin-top:5px;padding:10px;font-size:14px}
 @media(max-width:520px){.task-category{padding:11px}.task-category .task-pick{font-size:14px;min-height:52px}.task-category .task-extra{padding-left:42px}}
+
+/* Inventaire matériel : cartes lisibles sur téléphone */
+#toolList.tool-inventory-list{display:grid;gap:12px;margin-top:18px}
+#toolList .tool-inventory-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px;color:#183d5a}
+#toolList .tool-inventory-heading span{font-size:13px;color:#718294}
+#toolList .tool-inventory-card{display:block;min-width:0;padding:16px;border:1px solid #dce7ef;border-radius:16px;background:#fff;box-shadow:0 3px 12px rgba(19,55,83,.06)}
+#toolList .tool-inventory-info{min-width:0}
+#toolList .tool-inventory-name{display:block;color:#173e5d;font-size:17px;line-height:1.35;overflow-wrap:anywhere;margin-bottom:12px}
+#toolList .tool-inventory-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#toolList .tool-inventory-meta span{display:flex;flex-direction:column;gap:4px;min-width:0;padding:9px;background:#f4f8fb;border-radius:10px}
+#toolList .tool-inventory-meta small{font-size:11px;color:#718294}
+#toolList .tool-inventory-meta strong{font-size:13px;color:#294a63;overflow-wrap:anywhere}
+#toolList .tool-inventory-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+#toolList .tool-inventory-actions button{width:100%;min-width:0;min-height:44px;margin:0;padding:10px 8px;white-space:normal;line-height:1.2;font-size:13px}
+#toolList .tool-inventory-actions .tool-delete{grid-column:1/-1}
+#toolList .tool-inventory-empty{padding:18px;text-align:center;background:#f5f8fa;border-radius:12px}
+@media(min-width:600px){#toolList .tool-inventory-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px, .8fr);align-items:center;gap:18px}#toolList .tool-inventory-actions{margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))}#toolList .tool-inventory-actions .tool-delete{grid-column:auto}}
