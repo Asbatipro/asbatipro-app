@@ -19,7 +19,7 @@ const GAMES=[
  {id:'vmc_expert',name:'Expert VMC – EXPERT',icon:'🌬️',desc:'Débits, pertes de charge et défauts de réseau.',best:1750},
  {id:'flow_calc',name:'Calculs techniques – EXPERT',icon:'📐',desc:'Calculs à plusieurs étapes, conversions et débits.',best:1750},
  {id:'site_master',name:'Chef de chantier – EXPERT',icon:'🏗️',desc:'Planning, marge, risques et décisions complexes.',best:1750},
- {id:'team_org',name:'Chef d’équipe – EXPERT',icon:'👷',desc:'Dirige les équipes, organise les chantiers et maîtrise les imprévus.',best:25000},
+ {id:'team_org',name:'Chef d’équipe – EXPERT',icon:'👷',desc:'Dirige les équipes, organise les chantiers et maîtrise les imprévus.',best:2500},
  {id:'company_care',name:'Notre entreprise, notre maison – EXPERT',icon:'🏠',desc:'Protège la confiance, le matériel, les clients et l’avenir de l’entreprise.',best:2000},
  {id:'mission',name:'MISSION CHANTIER – EXPERT',icon:'🎯',desc:'Missions complexes, choix décisifs et chronomètre.',best:2000}
 ];
