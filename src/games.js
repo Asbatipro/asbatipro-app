@@ -522,8 +522,8 @@ const TEAM_ORG_BANK=[
 const MIXED_BANK=QUIZ_500;
 const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
 const ALL_QUESTIONS=[...QUESTIONS,...BATH,...Object.values(ADVANCED).flat(),...SANITARY_BANK,...HEATING_BANK,...VMC_BANK,...MANAGEMENT_BANK,...CALC_BANK];
-const questionKey=q=>String(q?.q||'').replace(/^Cas plomberie expert \d+ — (?:Avant la fermeture d'une cloison|Lors d'une rénovation en logement occupé)\.\s*/i,'').replace(/^((Sanitaire|Chauffage|VMC|Diagnostic avancé plomberie|Réparation avancée salle de bain) — )/,'').replace(/\s+Contexte : .*?\. Quelle démarche retiens-tu\?$/,'').replace(/^Question piège : .*?\s+/,'').trim().toLocaleLowerCase('fr');
-const seenStorageKey=(id,playerId)=>'asb_games_seen_v3_'+(playerId||'player')+'_'+id;
+const questionKey=q=>{let s=String(q?.q||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[’‘]/g,"'").replace(/\s+/g,' ').trim();s=s.replace(/^cas plomberie expert \d+ — (?:avant la fermeture d'une cloison|lors d'une renovation en logement occupe)\.\s*/i,'').replace(/^cas de gestion n°\d+ — .*?\. probleme : /i,'gestion — ').replace(/^((sanitaire|chauffage|vmc|diagnostic avance plomberie|reparation avancee salle de bain) — )/,'').replace(/\s+contexte : .*?\. quelle demarche retiens-tu\?$/,'').replace(/^question piege : .*?\s+/,'');return s.replace(/[^a-z0-9]+/g,' ').trim();};
+const seenStorageKey=(id,playerId)=>'asb_games_seen_v4_'+(playerId||'player')+'_'+id;
 // Conserver toutes les questions déjà jouées jusqu'à épuisement de la banque, pas seulement les 5 dernières parties.
 const readSeen=(id,playerId)=>{try{const v=JSON.parse(localStorage.getItem(seenStorageKey(id,playerId))||'[]');return Array.isArray(v)?v:[];}catch(_){return[];}};
 const writeSeen=(id,history,playerId)=>{try{localStorage.setItem(seenStorageKey(id,playerId),JSON.stringify([...new Set(history.flat())]));}catch(_){}};
