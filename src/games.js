@@ -286,10 +286,9 @@ const TRAP_PREFIXES=[
  'Attention : ne neutralise jamais un organe de sécurité pour gagner du temps.',
  'Question piège : choisis une action vérifiable et traçable, pas une supposition.'
 ];
-const expandExpertBank=(base,label)=>base.flatMap((item,index)=>CASE_CONDITIONS.map((condition,variant)=>{
- const q=(variant%5===0?TRAP_PREFIXES[(index+variant)%TRAP_PREFIXES.length]+' ':'')+label+' — '+item.q+' Contexte : '+condition+'. Quelle démarche retiens-tu ?';
- return {q,a:[...item.a],ok:item.ok};
-}));
+// Ne pas fabriquer de fausses variantes en répétant la même question sous des contextes différents.
+// Chaque entrée reste une vraie question distincte, avec ses réponses et sa correction d'origine.
+const expandExpertBank=(base,label)=>base.map(item=>({...item,a:[...item.a]}));
 const SANITARY_500=expandExpertBank(SANITARY_BANK,'Sanitaire');
 const HEATING_500=expandExpertBank(HEATING_BANK,'Chauffage');
 const VMC_500=expandExpertBank(VMC_BANK,'VMC');
