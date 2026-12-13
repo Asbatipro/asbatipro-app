@@ -516,3 +516,16 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 .attendance-quick-edit-global .attendance-quick-buttons{display:grid;gap:0;padding:5px 0}
 .attendance-quick-edit-global .attendance-quick-buttons button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:0;background:#fff;color:#29443d;text-align:left;font-size:16px;font-weight:700;cursor:pointer}
 .attendance-quick-edit-global .attendance-quick-buttons button:active{background:#eff8f3}
+
+
+/* Rapport journalier : sélection simple et lisible sur téléphone */
+.task-category .task-list{display:grid;grid-template-columns:1fr;gap:9px}
+.task-category .task.task-card{display:block;border:1px solid #dce6ef;border-radius:12px;background:#fff;padding:0;overflow:hidden}
+.task-category .task-pick{display:flex;align-items:center;gap:12px;min-height:54px;padding:12px;font-size:15px;font-weight:600;line-height:1.35;color:#183b59;cursor:pointer}
+.task-category .task-pick input[type=checkbox]{width:22px;height:22px;min-width:22px;margin:0}
+.task-category .task-extra{display:none;grid-template-columns:minmax(0,1fr) minmax(100px,.65fr);gap:10px;padding:0 12px 12px 46px}
+.task-category .task:has(.task-pick input:checked){border-color:#0876bd;background:#f3f9fd}
+.task-category .task:has(.task-pick input:checked) .task-extra{display:grid}
+.task-category .task-extra label{font-size:12px;font-weight:600;color:#526b80}
+.task-category .task-extra input,.task-category .task-extra select{width:100%;min-width:0;margin-top:5px;padding:10px;font-size:14px}
+@media(max-width:520px){.task-category{padding:11px}.task-category .task-pick{font-size:14px;min-height:52px}.task-category .task-extra{padding-left:42px}}
