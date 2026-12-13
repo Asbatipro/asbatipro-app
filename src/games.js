@@ -307,12 +307,12 @@ case 5:{const a=loss*minutes;return q('Une fuite perd '+loss+' L/min pendant '+m
 case 6:{const a=(flow-loss)*minutes;return q('Un réseau fournit '+flow+' L/min et une fuite retire '+loss+' L/min pendant '+minutes+' minutes. Quel volume utile reste-t-il ?',a,flow*minutes,(flow+loss)*minutes,'L');}
 case 7:{const a=length;return q('Une canalisation de '+length+' m doit respecter une pente de 1 %. Quel dénivelé cela représente-t-il ?',a,a*10,a/10,'cm');}
 case 8:{const a=Number((1.16*(flow/10)*delta).toFixed(2));return q('Un circuit transporte '+(flow/10).toLocaleString('fr-FR')+' m³/h avec un ΔT de '+delta+' °C. Quelle puissance thermique approximative ?',a,a*1.5,a/2,'kW');}
-case 9:{const a=Number((volume*1.163*delta/1000).toFixed(2));return q('Il faut chauffer '+(volume*100)+' litres d’eau de '+delta+' °C. Quelle énergie théorique approximative faut-il ?',a,a*2,a/2,'kWh');}
+case 9:{const a=Number((volume*100*1.163*delta/1000).toFixed(2));return q('Il faut chauffer '+(volume*100)+' litres d’eau de '+delta+' °C. Quelle énergie théorique approximative faut-il ?',a,a*2,a/2,'kWh');}
 case 10:{const a=volume*100/flow;return q('Un ballon de '+(volume*100)+' L se remplit à '+flow+' L/min. Combien de minutes faut-il environ ?',a,a+10,a/2,'min');}
 case 11:{const a=volume*length;return q('Une pièce de '+volume+' m³ reçoit un renouvellement de '+length+' volumes par heure. Quel débit théorique faut-il ?',a,a*2,a/2,'m³/h');}
-case 12:{const a=flow*100;return q(flow+' bar correspondent à combien de kPa ?',a,a/10,a*10,'kPa');}
-case 13:{const a=flow*branches;return q('Chaque radiateur demande '+flow+' W. Quelle puissance totale pour '+branches+' radiateurs identiques ?',a,a+flow,a*2,'W');}
-case 14:{const a=flow*1000/60;return q('Un débit de '+flow+' L/min correspond à combien de litres par seconde ?',a,a*60,a/10,'L/s');}
+case 12:{const pressure=((n*3)%6+1),a=pressure*100;return q(pressure+' bar correspondent à combien de kPa ?',a,a/10,a*10,'kPa');}
+case 13:{const watt=((n*137)%1800+500),a=watt*branches;return q('Chaque radiateur demande '+watt+' W. Quelle puissance totale pour '+branches+' radiateurs identiques ?',a,a+watt,a*2,'W');}
+case 14:{const a=flow/60;return q('Un débit de '+flow+' L/min correspond à combien de litres par seconde ?',a,a*60,a/10,'L/s');}
 case 15:{const a=delta-5;return q('L’eau entre à '+(delta+15)+' °C et ressort à 20 °C. Quel est l’écart de température ?',a,a+5,a+10,'°C');}
 case 16:{const a=flow*minutes/branches;return q('Un volume de '+(flow*minutes)+' L est réparti uniformément entre '+branches+' circuits. Quel volume par circuit ?',a,a+flow,a/2,'L');}
 case 17:{const a=flow*minutes/1000;return q('Une pompe transfère '+flow+' L/min pendant '+minutes+' minutes. Quel volume en m³ ?',a,a*10,a/10,'m³');}
