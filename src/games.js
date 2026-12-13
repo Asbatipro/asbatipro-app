@@ -294,7 +294,7 @@ const VMC_500=expandExpertBank(VMC_BANK,'VMC');
 const MANAGEMENT_500=MANAGEMENT_QUESTIONS.filter((_,index)=>index%4===0);
 const DIAGNOSTIC_500=expandExpertBank([...QUESTIONS,...BATH,...Object.values(ADVANCED).flat()].slice(0,20),'Diagnostic plomberie');
 const QUIZ_500=[...SANITARY_500.slice(0,170),...HEATING_500.slice(0,165),...VMC_500.slice(0,165)];
-const CALC_BANK=Array.from({length:1000},(_,i)=>{const n=i+1,flow=((n*7)%97+3),minutes=((n*11)%53+5),total=flow*minutes;return {q:'Exercice de débit n°'+n+' : un débit de '+flow+' L/min est maintenu pendant '+minutes+' minutes. Quel volume est écoulé ?',a:[total+' litres',(total+flow)+' litres',Math.max(1,total-flow)+' litres'],ok:0};});
+const CALC_BANK=Array.from({length:1000},(_,i)=>{const n=i+1,flow=((n*7)%43+18),loss=((n*5)%7+1),minutes=((n*11)%37+12),branches=((n*3)%4+2),net=(flow-loss)*minutes,per=Math.round(net/branches*10)/10,wrong1=Math.round(flow*minutes/branches*10)/10,wrong2=Math.round((flow+loss)*minutes/branches*10)/10;return n%2===0?{q:'CAS DE CALCUL EXPERT n°'+n+' : un réseau débite '+flow+' L/min, mais une dérivation perd '+loss+' L/min. Le débit utile est réparti uniformément sur '+branches+' circuits pendant '+minutes+' minutes. Quel volume reçoit chaque circuit ?',a:[per+' L',wrong1+' L',wrong2+' L'],ok:0}:{q:'CAS DE CALCUL EXPERT n°'+n+' : un débit de '+flow+' L/min fonctionne pendant '+minutes+' minutes. Une fuite évacue '+loss+' L/min pendant toute la durée. Quel volume net reste disponible ?',a:[net+' L',(flow*minutes)+' L',((flow-loss)*(minutes+5))+' L'],ok:0};});
 const MANAGEMENT_BANK=MANAGEMENT_500;
 const MIXED_BANK=QUIZ_500;
 const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;};
