@@ -1020,6 +1020,31 @@ if(!window.__asAttendanceWorkerSwitchBound){
   admin().then(()=>keepAdminPanel('.attendance-register')).catch(err=>alert('Impossible de changer de salarié : '+(err.message||String(err))));
  },true);
 }
+/* Navigation mensuelle unifiée et fiable pour tous les calendriers de présence. */
+if(!window.__asAttendanceMonthNavigationBound){
+ window.__asAttendanceMonthNavigationBound=true;
+ document.addEventListener('click',event=>{
+  const button=event.target.closest?.('#myAttPrev,#myAttNext,#attPrev,#attNext,#employeeAttPrev,#employeeAttNext');
+  if(!button)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const id=button.id,delta=id.endsWith('Prev')?-1:1;
+  if(id.startsWith('myAtt')){
+   employeeAttendanceMonth=new Date(employeeAttendanceMonth.getFullYear(),employeeAttendanceMonth.getMonth()+delta,1);
+   loadMyAttendance();
+   return;
+  }
+  if(id.startsWith('employeeAtt')){
+   adminEmployeeAttendanceMonth=new Date(adminEmployeeAttendanceMonth.getFullYear(),adminEmployeeAttendanceMonth.getMonth()+delta,1);
+   employeeAttendancePickerOpen=false;
+   admin().then(()=>keepAdminPanel('.employee-attendance-admin'));
+   return;
+  }
+  attendanceMonth=new Date(attendanceMonth.getFullYear(),attendanceMonth.getMonth()+delta,1);
+  attendancePickerOpen=false;
+  admin().then(()=>keepAdminPanel('.attendance-register'));
+ },true);
+}
 /* Ouverture directe du menu de présence : aucun rerendu de page au clic sur une date */
 if(!window.__asAttendanceCalendarClickBound){
  window.__asAttendanceCalendarClickBound=true;
