@@ -546,3 +546,14 @@ html[dir='rtl'] body,.app-rtl{direction:rtl;text-align:right}html[dir='rtl'] hea
 #toolList .tool-inventory-actions .tool-delete{grid-column:1/-1}
 #toolList .tool-inventory-empty{padding:18px;text-align:center;background:#f5f8fa;border-radius:12px}
 @media(min-width:600px){#toolList .tool-inventory-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px, .8fr);align-items:center;gap:18px}#toolList .tool-inventory-actions{margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))}#toolList .tool-inventory-actions .tool-delete{grid-column:auto}}
+
+/* Inventaire séparé par salarié : ouvrir uniquement la personne souhaitée */
+#toolList .tool-employee-group{margin:10px 0;border:1px solid #d5e3ed;border-radius:15px;background:#f8fbfd;overflow:hidden}
+#toolList .tool-employee-group>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:14px 16px;cursor:pointer;list-style:none;background:#edf5fa;color:#173e5d}
+#toolList .tool-employee-group>summary::-webkit-details-marker{display:none}
+#toolList .tool-employee-group>summary:after{content:'＋';font-size:20px;font-weight:700;color:#0876bd}
+#toolList .tool-employee-group[open]>summary:after{content:'−'}
+#toolList .tool-employee-title{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+#toolList .tool-employee-count{flex-shrink:0;padding:5px 9px;border-radius:20px;background:#dcecf7;color:#245573;font-size:12px;font-weight:700}
+#toolList .tool-employee-items{display:grid;gap:10px;padding:12px}
+#toolList .tool-employee-items .tool-inventory-card{margin:0}
